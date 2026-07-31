@@ -2010,7 +2010,7 @@ theorem definable_nonRiseToPairSet {S : OMinStructure} {f : ℝ → ℝ} {a b : 
     let fy : Rn 1 := (splitAtEquiv 1 1 z).2
     have hzEq : z = Fin.append fx fy := by
       have hz0 : z = (splitAtEquiv 1 1).symm (((splitAtEquiv 1 1) z).1, ((splitAtEquiv 1 1) z).2) := by
-        simpa using (Equiv.symm_apply_apply (splitAtEquiv 1 1) z).symm
+        exact (Equiv.symm_apply_apply (splitAtEquiv 1 1) z).symm
       have hz1 :
           (splitAtEquiv 1 1).symm (((splitAtEquiv 1 1) z).1, ((splitAtEquiv 1 1) z).2) =
             Fin.append fx fy := by
@@ -2284,6 +2284,496 @@ theorem definable_leftAbovePairSet {S : OMinStructure} {f : ℝ → ℝ} {a b : 
     rcases hbad with ⟨-, z, hzIoo, hzx, hnotlt, hyz⟩
     exact hnotlt (habove z ⟨hyz, hzx⟩)
 
+/-- Raw quadruples `(x, y, f x, f y)` with `x < y` and `f y ≥ f x`. -/
+def nonFallWitnessSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 4) :=
+  let G : Set (Rn 2) := encodeSet (ℝ × ℝ) (rawGraph (Set.Ioo a b) f)
+  let GG : Set (Rn 4) := reindexSet swapFin4Mid (rawProdSet 2 2 G G)
+  let LtXY : Set (Rn 4) :=
+    rawProdSet 2 2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) (Set.univ : Set (Rn 2))
+  let LtRevVals : Set (Rn 4) :=
+    rawProdSet 2 2 (Set.univ : Set (Rn 2))
+      (reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}))
+  GG ∩ LtXY ∩ LtRevValsᶜ
+
+/-- The raw non-fall witness set is definable. -/
+theorem definable_nonFallWitnessSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (nonFallWitnessSet f a b) := by
+  let G : Set (Rn 2) := encodeSet (ℝ × ℝ) (rawGraph (Set.Ioo a b) f)
+  let GG : Set (Rn 4) := reindexSet swapFin4Mid (rawProdSet 2 2 G G)
+  let LtXY : Set (Rn 4) :=
+    rawProdSet 2 2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) (Set.univ : Set (Rn 2))
+  let LtRevVals : Set (Rn 4) :=
+    rawProdSet 2 2 (Set.univ : Set (Rn 2))
+      (reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}))
+  have hG : S.Definable G := by
+    simpa [G, DefinableMapOf, DefinableSetOf] using hf
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hGG : S.Definable GG := by
+    dsimp [GG]
+    exact S.definableReindex swapFin4Mid (S.definable_prod hG hG)
+  have hLtXY : S.Definable LtXY := by
+    dsimp [LtXY]
+    exact S.definable_prod hLt S.definable_univ
+  have hLtRevVals : S.Definable LtRevVals := by
+    dsimp [LtRevVals]
+    exact S.definable_prod S.definable_univ (S.definableReindex swapFin2 hLt)
+  dsimp [nonFallWitnessSet, G, GG, LtXY, LtRevVals]
+  exact S.definable_inter (S.definable_inter hGG hLtXY) (S.definable_compl hLtRevVals)
+
+@[simp] theorem fin_append_append_mem_nonFallWitnessSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y fx fy : Rn 1} :
+    Fin.append (Fin.append x y) (Fin.append fx fy) ∈ nonFallWitnessSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      rn1ToScalar y ∈ Set.Ioo a b ∧
+      rn1ToScalar fx = f (rn1ToScalar x) ∧
+      rn1ToScalar fy = f (rn1ToScalar y) ∧
+      rn1ToScalar x < rn1ToScalar y ∧
+      ¬ rn1ToScalar fy < rn1ToScalar fx := by
+  dsimp [nonFallWitnessSet]
+  rw [mem_inter_iff, mem_inter_iff]
+  rw [mem_reindexSet, reindexRn_swapFin4Mid_quad]
+  rw [mem_rawProdSet, splitAtEquiv_fin_append, mem_encodeSet_real_prod, splitAtEquiv_fin_append,
+    mem_encodeSet_real_prod, splitAtEquiv_fin_append]
+  rw [mem_rawProdSet, splitAtEquiv_fin_append, fin_append_mem_ltPairSet]
+  rw [mem_compl_iff, mem_rawProdSet, splitAtEquiv_fin_append, mem_reindexSet,
+    reindexRn_swapFin2_fin_append, fin_append_mem_ltPairSet]
+  simp [rawGraph, and_assoc, and_left_comm, and_comm]
+
+/-- Raw pairs `(x, y)` with `x < y` and `f y ≥ f x`. -/
+def nonFallPairSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 2) :=
+  prefixProjection 2 2 (nonFallWitnessSet f a b)
+
+/-- The raw non-fall pair set is definable. -/
+theorem definable_nonFallPairSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (nonFallPairSet f a b) :=
+  S.definable_projection (definable_nonFallWitnessSet (S := S) (f := f) (a := a) (b := b) hf)
+
+@[simp] theorem fin_append_mem_nonFallPairSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y : Rn 1} :
+    Fin.append x y ∈ nonFallPairSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      rn1ToScalar y ∈ Set.Ioo a b ∧
+      rn1ToScalar x < rn1ToScalar y ∧
+      ¬ f (rn1ToScalar y) < f (rn1ToScalar x) := by
+  constructor
+  · intro hxy
+    rcases hxy with ⟨z, hz⟩
+    let fx : Rn 1 := (splitAtEquiv 1 1 z).1
+    let fy : Rn 1 := (splitAtEquiv 1 1 z).2
+    have hzEq : z = Fin.append fx fy := by
+      have hz0 :
+          z = (splitAtEquiv 1 1).symm (((splitAtEquiv 1 1) z).1, ((splitAtEquiv 1 1) z).2) := by
+        simpa using (Equiv.symm_apply_apply (splitAtEquiv 1 1) z).symm
+      have hz1 :
+          (splitAtEquiv 1 1).symm (((splitAtEquiv 1 1) z).1, ((splitAtEquiv 1 1) z).2) =
+            Fin.append fx fy := by
+        simpa [fx, fy] using
+          (splitAtEquiv_symm_apply (((splitAtEquiv 1 1) z).1) (((splitAtEquiv 1 1) z).2))
+      exact hz0.trans hz1
+    rw [hzEq] at hz
+    rcases (fin_append_append_mem_nonFallWitnessSet (x := x) (y := y) (fx := fx) (fy := fy)).mp hz
+      with ⟨hxIoo, hyIoo, hfx, hfy, hxylt, hnotlt⟩
+    simpa [fx, fy] using ⟨hxIoo, hyIoo, hxylt, by simpa [hfx, hfy] using hnotlt⟩
+  · rintro ⟨hxIoo, hyIoo, hxylt, hnotlt⟩
+    refine ⟨Fin.append (scalarToRn1 (f (rn1ToScalar x))) (scalarToRn1 (f (rn1ToScalar y))), ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_append_mem_nonFallWitnessSet
+        (x := x) (y := y)
+        (fx := scalarToRn1 (f (rn1ToScalar x)))
+        (fy := scalarToRn1 (f (rn1ToScalar y)))).2
+        ⟨hxIoo, hyIoo, rfl, rfl, hxylt,
+          by simpa [rn1ToScalar_scalarToRn1] using hnotlt⟩
+
+/-- Raw quadruples `(x, y, f x, f y)` with `y < x` and `f y ≥ f x`. -/
+def nonFallToWitnessSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 4) :=
+  let G : Set (Rn 2) := encodeSet (ℝ × ℝ) (rawGraph (Set.Ioo a b) f)
+  let GG : Set (Rn 4) := reindexSet swapFin4Mid (rawProdSet 2 2 G G)
+  let GtXY : Set (Rn 4) :=
+    rawProdSet 2 2
+      (reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}))
+      (Set.univ : Set (Rn 2))
+  let LtRevVals : Set (Rn 4) :=
+    rawProdSet 2 2 (Set.univ : Set (Rn 2))
+      (reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}))
+  GG ∩ GtXY ∩ LtRevValsᶜ
+
+/-- The raw reverse-order non-fall witness set is definable. -/
+theorem definable_nonFallToWitnessSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (nonFallToWitnessSet f a b) := by
+  let G : Set (Rn 2) := encodeSet (ℝ × ℝ) (rawGraph (Set.Ioo a b) f)
+  let GG : Set (Rn 4) := reindexSet swapFin4Mid (rawProdSet 2 2 G G)
+  let GtXY : Set (Rn 4) :=
+    rawProdSet 2 2
+      (reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}))
+      (Set.univ : Set (Rn 2))
+  let LtRevVals : Set (Rn 4) :=
+    rawProdSet 2 2 (Set.univ : Set (Rn 2))
+      (reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}))
+  have hG : S.Definable G := by
+    simpa [G, DefinableMapOf, DefinableSetOf] using hf
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hGt : S.Definable
+      (reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2})) := by
+    exact S.definableReindex swapFin2 hLt
+  have hGG : S.Definable GG := by
+    dsimp [GG]
+    exact S.definableReindex swapFin4Mid (S.definable_prod hG hG)
+  have hGtXY : S.Definable GtXY := by
+    dsimp [GtXY]
+    exact S.definable_prod hGt S.definable_univ
+  have hLtRevVals : S.Definable LtRevVals := by
+    dsimp [LtRevVals]
+    exact S.definable_prod S.definable_univ hGt
+  dsimp [nonFallToWitnessSet, G, GG, GtXY, LtRevVals]
+  exact S.definable_inter (S.definable_inter hGG hGtXY) (S.definable_compl hLtRevVals)
+
+@[simp] theorem fin_append_append_mem_nonFallToWitnessSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y fx fy : Rn 1} :
+    Fin.append (Fin.append x y) (Fin.append fx fy) ∈ nonFallToWitnessSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      rn1ToScalar y ∈ Set.Ioo a b ∧
+      rn1ToScalar fx = f (rn1ToScalar x) ∧
+      rn1ToScalar fy = f (rn1ToScalar y) ∧
+      rn1ToScalar y < rn1ToScalar x ∧
+      ¬ rn1ToScalar fy < rn1ToScalar fx := by
+  dsimp [nonFallToWitnessSet]
+  rw [mem_inter_iff, mem_inter_iff]
+  rw [mem_reindexSet, reindexRn_swapFin4Mid_quad]
+  rw [mem_rawProdSet, splitAtEquiv_fin_append, mem_encodeSet_real_prod, splitAtEquiv_fin_append,
+    mem_encodeSet_real_prod, splitAtEquiv_fin_append]
+  rw [mem_rawProdSet, splitAtEquiv_fin_append, mem_reindexSet, reindexRn_swapFin2_fin_append,
+    mem_encodeSet_real_prod]
+  rw [mem_compl_iff, mem_rawProdSet, splitAtEquiv_fin_append, mem_reindexSet,
+    mem_encodeSet_real_prod]
+  have hsecondVals :
+      ((splitAtEquiv 2 2) (Fin.append (Fin.append x y) (Fin.append fx fy))).2 = Fin.append fx fy := by
+    simpa using congrArg Prod.snd
+      (splitAtEquiv_fin_append (m := 2) (n := 2) (x := Fin.append x y) (y := Fin.append fx fy))
+  have hsplitVals :
+      (splitAtEquiv 1 1) ((splitAtEquiv 2 2) (Fin.append (Fin.append x y) (Fin.append fx fy))).2 =
+        (fx, fy) := by
+    simpa [hsecondVals] using (splitAtEquiv_fin_append (m := 1) (n := 1) (x := fx) (y := fy))
+  have hswapVals :
+      (reindexRn swapFin2).symm ((splitAtEquiv 2 2) (Fin.append (Fin.append x y) (Fin.append fx fy))).2 =
+        Fin.append fy fx := by
+    rw [hsecondVals]
+    exact reindexRn_swapFin2_fin_append fx fy
+  have hswapSplit :
+      (splitAtEquiv 1 1)
+          ((reindexRn swapFin2).symm
+            ((splitAtEquiv 2 2) (Fin.append (Fin.append x y) (Fin.append fx fy))).2) =
+        (fy, fx) := by
+    simpa [hswapVals] using (splitAtEquiv_fin_append (m := 1) (n := 1) (x := fy) (y := fx))
+  simp [hswapSplit, rawGraph, and_assoc, and_left_comm, and_comm]
+
+/-- Raw pairs `(x, y)` with `y < x` and `f y ≥ f x`. -/
+def nonFallToPairSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 2) :=
+  prefixProjection 2 2 (nonFallToWitnessSet f a b)
+
+/-- The raw reverse-order non-fall pair set is definable. -/
+theorem definable_nonFallToPairSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (nonFallToPairSet f a b) :=
+  S.definable_projection (definable_nonFallToWitnessSet (S := S) (f := f) (a := a) (b := b) hf)
+
+@[simp] theorem fin_append_mem_nonFallToPairSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y : Rn 1} :
+    Fin.append x y ∈ nonFallToPairSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      rn1ToScalar y ∈ Set.Ioo a b ∧
+      rn1ToScalar y < rn1ToScalar x ∧
+      ¬ f (rn1ToScalar y) < f (rn1ToScalar x) := by
+  constructor
+  · intro hxy
+    rcases hxy with ⟨z, hz⟩
+    let fx : Rn 1 := (splitAtEquiv 1 1 z).1
+    let fy : Rn 1 := (splitAtEquiv 1 1 z).2
+    have hzEq : z = Fin.append fx fy := by
+      have hz0 :
+          z = (splitAtEquiv 1 1).symm (((splitAtEquiv 1 1) z).1, ((splitAtEquiv 1 1) z).2) := by
+        exact (Equiv.symm_apply_apply (splitAtEquiv 1 1) z).symm
+      have hz1 :
+          (splitAtEquiv 1 1).symm (((splitAtEquiv 1 1) z).1, ((splitAtEquiv 1 1) z).2) =
+            Fin.append fx fy := by
+        simpa [fx, fy] using
+          (splitAtEquiv_symm_apply (((splitAtEquiv 1 1) z).1) (((splitAtEquiv 1 1) z).2))
+      exact hz0.trans hz1
+    rw [hzEq] at hz
+    rcases (fin_append_append_mem_nonFallToWitnessSet (x := x) (y := y) (fx := fx) (fy := fy)).mp hz
+      with ⟨hxIoo, hyIoo, hfx, hfy, hyxlt, hnotlt⟩
+    simpa [fx, fy] using ⟨hxIoo, hyIoo, hyxlt, by simpa [hfx, hfy] using hnotlt⟩
+  · rintro ⟨hxIoo, hyIoo, hyxlt, hnotlt⟩
+    refine ⟨Fin.append (scalarToRn1 (f (rn1ToScalar x))) (scalarToRn1 (f (rn1ToScalar y))), ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_append_mem_nonFallToWitnessSet
+        (x := x) (y := y)
+        (fx := scalarToRn1 (f (rn1ToScalar x)))
+        (fy := scalarToRn1 (f (rn1ToScalar y)))).2
+        ⟨hxIoo, hyIoo, rfl, rfl, hyxlt,
+          by simpa [rn1ToScalar_scalarToRn1] using hnotlt⟩
+
+/-- Raw triples `(x, y, z)` where `(x,z)` is a non-fall pair and `z ≤ y`. -/
+def badRightBelowTripleSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 3) :=
+  let P : Set (Rn 2) := nonFallPairSet f a b
+  let Pxz : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 2 1 P (Set.univ : Set (Rn 1)))
+  let LtYZ : Set (Rn 3) :=
+    rawProdSet 1 2 (Set.univ : Set (Rn 1))
+      (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2})
+  Pxz ∩ LtYZᶜ
+
+/-- The bad-right-below triple set is definable. -/
+theorem definable_badRightBelowTripleSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (badRightBelowTripleSet f a b) := by
+  let P : Set (Rn 2) := nonFallPairSet f a b
+  let Pxz : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 2 1 P (Set.univ : Set (Rn 1)))
+  let LtYZ : Set (Rn 3) :=
+    rawProdSet 1 2 (Set.univ : Set (Rn 1))
+      (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2})
+  have hP : S.Definable P := definable_nonFallPairSet (S := S) (f := f) (a := a) (b := b) hf
+  have hPxz : S.Definable Pxz := by
+    dsimp [Pxz]
+    exact S.definableReindex swapFin3Tail (S.definable_prod hP S.definable_univ)
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hLtYZ : S.Definable LtYZ := by
+    dsimp [LtYZ]
+    exact S.definable_prod S.definable_univ hLt
+  dsimp [badRightBelowTripleSet, P, Pxz, LtYZ]
+  exact S.definable_inter hPxz (S.definable_compl hLtYZ)
+
+@[simp] theorem fin_append_triple_mem_badRightBelowTripleSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y z : Rn 1} :
+    Fin.append (Fin.append x y) z ∈ badRightBelowTripleSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      rn1ToScalar z ∈ Set.Ioo a b ∧
+      rn1ToScalar x < rn1ToScalar z ∧
+      ¬ f (rn1ToScalar z) < f (rn1ToScalar x) ∧
+      rn1ToScalar z ≤ rn1ToScalar y := by
+  dsimp [badRightBelowTripleSet]
+  rw [mem_inter_iff]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, mem_rawProdSet, splitAtEquiv_fin_append,
+    fin_append_mem_nonFallPairSet]
+  rw [mem_compl_iff, fin_append_assoc_rn1, mem_rawProdSet, splitAtEquiv_fin_append,
+    fin_append_mem_ltPairSet]
+  simp [and_assoc, and_left_comm, and_comm, not_lt]
+
+/-- Raw pairs `(x,y)` such that there is a non-fall witness `z` with `x < z ≤ y`. -/
+def badRightBelowPairSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 2) :=
+  prefixProjection 2 1 (badRightBelowTripleSet f a b)
+
+/-- The bad-right-below pair set is definable. -/
+theorem definable_badRightBelowPairSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (badRightBelowPairSet f a b) :=
+  S.definable_projection
+    (definable_badRightBelowTripleSet (S := S) (f := f) (a := a) (b := b) hf)
+
+@[simp] theorem fin_append_mem_badRightBelowPairSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y : Rn 1} :
+    Fin.append x y ∈ badRightBelowPairSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      ∃ z : ℝ,
+        z ∈ Set.Ioo a b ∧
+        rn1ToScalar x < z ∧
+        ¬ f z < f (rn1ToScalar x) ∧
+        z ≤ rn1ToScalar y := by
+  constructor
+  · intro hxy
+    rcases hxy with ⟨z, hz⟩
+    rcases (fin_append_triple_mem_badRightBelowTripleSet (x := x) (y := y) (z := z)).mp hz with
+      ⟨hxIoo, hzIoo, hxz, hnotlt, hzy⟩
+    exact ⟨hxIoo, rn1ToScalar z, hzIoo, hxz, by simpa using hnotlt, hzy⟩
+  · rintro ⟨hxIoo, z, hzIoo, hxz, hnotlt, hzy⟩
+    refine ⟨scalarToRn1 z, ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_triple_mem_badRightBelowTripleSet (x := x) (y := y) (z := scalarToRn1 z)).2
+        ⟨hxIoo, by simpa using hzIoo, hxz,
+          by simpa [rn1ToScalar_scalarToRn1] using hnotlt, hzy⟩
+
+/-- Uniform pair-level version of the right `minus` witness set. -/
+def rightBelowPairSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 2) :=
+  rawProdSet 1 1 (encodeSet ℝ (Set.Ioo a b)) (encodeSet ℝ (Set.Ioo a b)) ∩
+    encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2} ∩
+      (badRightBelowPairSet f a b)ᶜ
+
+/-- The uniform right-below pair set is definable. -/
+theorem definable_rightBelowPairSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (rightBelowPairSet f a b) := by
+  have hIoo : S.Definable (encodeSet ℝ (Set.Ioo a b)) := by
+    simpa [DefinableSetOf] using S.definableIoo a b
+  have hProd : S.Definable
+      (rawProdSet 1 1 (encodeSet ℝ (Set.Ioo a b)) (encodeSet ℝ (Set.Ioo a b))) := by
+    exact S.definable_prod hIoo hIoo
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hBad : S.Definable (badRightBelowPairSet f a b) :=
+    definable_badRightBelowPairSet (S := S) (f := f) (a := a) (b := b) hf
+  dsimp [rightBelowPairSet]
+  exact S.definable_inter (S.definable_inter hProd hLt) (S.definable_compl hBad)
+
+@[simp] theorem fin_append_mem_rightBelowPairSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y : Rn 1} :
+    Fin.append x y ∈ rightBelowPairSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      rn1ToScalar y ∈ Set.Ioo a b ∧
+      rn1ToScalar x < rn1ToScalar y ∧
+      ∀ z ∈ Set.Ioc (rn1ToScalar x) (rn1ToScalar y), f z < f (rn1ToScalar x) := by
+  rw [rightBelowPairSet, mem_inter_iff, mem_inter_iff, mem_rawProdSet, splitAtEquiv_fin_append,
+    mem_encodeSet_real, mem_encodeSet_real, fin_append_mem_ltPairSet, mem_compl_iff,
+    fin_append_mem_badRightBelowPairSet]
+  constructor
+  · rintro ⟨⟨⟨hxIoo, hyIoo⟩, hxy⟩, hbad⟩
+    refine ⟨hxIoo, hyIoo, hxy, ?_⟩
+    intro z hz
+    by_contra hnotlt
+    apply hbad
+    refine ⟨hxIoo, z, ?_, hz.1, ?_, hz.2⟩
+    · exact ⟨lt_trans hxIoo.1 hz.1, lt_of_le_of_lt hz.2 hyIoo.2⟩
+    · simpa using hnotlt
+  · rintro ⟨hxIoo, hyIoo, hxy, hbelow⟩
+    refine ⟨⟨⟨hxIoo, hyIoo⟩, hxy⟩, ?_⟩
+    intro hbad
+    rcases hbad with ⟨-, z, hzIoo, hxz, hnotlt, hzy⟩
+    exact hnotlt (hbelow z ⟨hxz, hzy⟩)
+
+/-- Raw triples `(x, y, z)` where `(x,z)` is a reverse-order non-fall pair and `y ≤ z`. -/
+def badLeftBelowTripleSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 3) :=
+  let P : Set (Rn 2) := nonFallToPairSet f a b
+  let Pxz : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 2 1 P (Set.univ : Set (Rn 1)))
+  let LtZY : Set (Rn 3) :=
+    reindexSet swapFin3Tail <|
+      rawProdSet 1 2 (Set.univ : Set (Rn 1))
+        (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2})
+  Pxz ∩ LtZYᶜ
+
+/-- The bad-left-below triple set is definable. -/
+theorem definable_badLeftBelowTripleSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (badLeftBelowTripleSet f a b) := by
+  let P : Set (Rn 2) := nonFallToPairSet f a b
+  let Pxz : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 2 1 P (Set.univ : Set (Rn 1)))
+  let LtZY : Set (Rn 3) :=
+    reindexSet swapFin3Tail <|
+      rawProdSet 1 2 (Set.univ : Set (Rn 1))
+        (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2})
+  have hP : S.Definable P := definable_nonFallToPairSet (S := S) (f := f) (a := a) (b := b) hf
+  have hPxz : S.Definable Pxz := by
+    dsimp [Pxz]
+    exact S.definableReindex swapFin3Tail (S.definable_prod hP S.definable_univ)
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hLtZY : S.Definable LtZY := by
+    dsimp [LtZY]
+    exact S.definableReindex swapFin3Tail (S.definable_prod S.definable_univ hLt)
+  dsimp [badLeftBelowTripleSet, P, Pxz, LtZY]
+  exact S.definable_inter hPxz (S.definable_compl hLtZY)
+
+@[simp] theorem fin_append_triple_mem_badLeftBelowTripleSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y z : Rn 1} :
+    Fin.append (Fin.append x y) z ∈ badLeftBelowTripleSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      rn1ToScalar z ∈ Set.Ioo a b ∧
+      rn1ToScalar z < rn1ToScalar x ∧
+      ¬ f (rn1ToScalar z) < f (rn1ToScalar x) ∧
+      rn1ToScalar y ≤ rn1ToScalar z := by
+  dsimp [badLeftBelowTripleSet]
+  rw [mem_inter_iff]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, mem_rawProdSet, splitAtEquiv_fin_append,
+    fin_append_mem_nonFallToPairSet]
+  rw [mem_compl_iff, mem_reindexSet, reindexRn_swapFin3Tail_triple, fin_append_assoc_rn1,
+    mem_rawProdSet, splitAtEquiv_fin_append, fin_append_mem_ltPairSet]
+  simp [and_assoc, and_left_comm, and_comm, not_lt]
+
+/-- Raw pairs `(x,y)` such that there is a non-fall witness `z` with `y ≤ z < x`. -/
+def badLeftBelowPairSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 2) :=
+  prefixProjection 2 1 (badLeftBelowTripleSet f a b)
+
+/-- The bad-left-below pair set is definable. -/
+theorem definable_badLeftBelowPairSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (badLeftBelowPairSet f a b) :=
+  S.definable_projection
+    (definable_badLeftBelowTripleSet (S := S) (f := f) (a := a) (b := b) hf)
+
+@[simp] theorem fin_append_mem_badLeftBelowPairSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y : Rn 1} :
+    Fin.append x y ∈ badLeftBelowPairSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      ∃ z : ℝ,
+        z ∈ Set.Ioo a b ∧
+        z < rn1ToScalar x ∧
+        ¬ f z < f (rn1ToScalar x) ∧
+        rn1ToScalar y ≤ z := by
+  constructor
+  · intro hxy
+    rcases hxy with ⟨z, hz⟩
+    rcases (fin_append_triple_mem_badLeftBelowTripleSet (x := x) (y := y) (z := z)).mp hz with
+      ⟨hxIoo, hzIoo, hzx, hnotlt, hyz⟩
+    exact ⟨hxIoo, rn1ToScalar z, hzIoo, hzx, by simpa using hnotlt, hyz⟩
+  · rintro ⟨hxIoo, z, hzIoo, hzx, hnotlt, hyz⟩
+    refine ⟨scalarToRn1 z, ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_triple_mem_badLeftBelowTripleSet (x := x) (y := y) (z := scalarToRn1 z)).2
+        ⟨hxIoo, by simpa using hzIoo, hzx,
+          by simpa [rn1ToScalar_scalarToRn1] using hnotlt, hyz⟩
+
+/-- Uniform pair-level version of the left `minus` witness set. -/
+def leftBelowPairSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 2) :=
+  rawProdSet 1 1 (encodeSet ℝ (Set.Ioo a b)) (encodeSet ℝ (Set.Ioo a b)) ∩
+    reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) ∩
+      (badLeftBelowPairSet f a b)ᶜ
+
+/-- The uniform left-below pair set is definable. -/
+theorem definable_leftBelowPairSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (leftBelowPairSet f a b) := by
+  have hIoo : S.Definable (encodeSet ℝ (Set.Ioo a b)) := by
+    simpa [DefinableSetOf] using S.definableIoo a b
+  have hProd : S.Definable
+      (rawProdSet 1 1 (encodeSet ℝ (Set.Ioo a b)) (encodeSet ℝ (Set.Ioo a b))) := by
+    exact S.definable_prod hIoo hIoo
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hGt : S.Definable
+      (reindexSet swapFin2 (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2})) := by
+    exact S.definableReindex swapFin2 hLt
+  have hBad : S.Definable (badLeftBelowPairSet f a b) :=
+    definable_badLeftBelowPairSet (S := S) (f := f) (a := a) (b := b) hf
+  dsimp [leftBelowPairSet]
+  exact S.definable_inter (S.definable_inter hProd hGt) (S.definable_compl hBad)
+
+@[simp] theorem fin_append_mem_leftBelowPairSet
+    {f : ℝ → ℝ} {a b : ℝ} {x y : Rn 1} :
+    Fin.append x y ∈ leftBelowPairSet f a b ↔
+      rn1ToScalar x ∈ Set.Ioo a b ∧
+      rn1ToScalar y ∈ Set.Ioo a b ∧
+      rn1ToScalar y < rn1ToScalar x ∧
+      ∀ z ∈ Set.Ico (rn1ToScalar y) (rn1ToScalar x), f z < f (rn1ToScalar x) := by
+  rw [leftBelowPairSet, mem_inter_iff, mem_inter_iff, mem_rawProdSet, splitAtEquiv_fin_append,
+    mem_encodeSet_real, mem_encodeSet_real, mem_reindexSet, reindexRn_swapFin2_fin_append,
+    fin_append_mem_ltPairSet, mem_compl_iff, fin_append_mem_badLeftBelowPairSet]
+  constructor
+  · rintro ⟨⟨⟨hxIoo, hyIoo⟩, hyx⟩, hbad⟩
+    refine ⟨hxIoo, hyIoo, hyx, ?_⟩
+    intro z hz
+    by_contra hnotlt
+    apply hbad
+    refine ⟨hxIoo, z, ?_, hz.2, ?_, hz.1⟩
+    · exact ⟨lt_of_lt_of_le hyIoo.1 hz.1, lt_trans hz.2 hxIoo.2⟩
+    · simpa using hnotlt
+  · rintro ⟨hxIoo, hyIoo, hyx, hbelow⟩
+    refine ⟨⟨⟨hxIoo, hyIoo⟩, hyx⟩, ?_⟩
+    intro hbad
+    rcases hbad with ⟨-, z, hzIoo, hzx, hnotlt, hyz⟩
+    exact hnotlt (hbelow z ⟨hyz, hzx⟩)
+
 /-- Base points admitting a left `plus`-witness interval. -/
 def leftAbovePointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
   prefixProjection 1 1 (leftAbovePairSet f a b)
@@ -2291,6 +2781,14 @@ def leftAbovePointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
 /-- Base points admitting a right `plus`-witness interval. -/
 def rightAbovePointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
   prefixProjection 1 1 (rightAbovePairSet f a b)
+
+/-- Base points admitting a left `minus`-witness interval. -/
+def leftBelowPointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
+  prefixProjection 1 1 (leftBelowPairSet f a b)
+
+/-- Base points admitting a right `minus`-witness interval. -/
+def rightBelowPointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
+  prefixProjection 1 1 (rightBelowPairSet f a b)
 
 /-- The left `plus`-witness point set is definable. -/
 theorem definable_leftAbovePointSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
@@ -2303,6 +2801,18 @@ theorem definable_rightAbovePointSet {S : OMinStructure} {f : ℝ → ℝ} {a b 
     (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
     S.Definable (rightAbovePointSet f a b) :=
   S.definable_projection (definable_rightAbovePairSet (S := S) (f := f) (a := a) (b := b) hf)
+
+/-- The left `minus`-witness point set is definable. -/
+theorem definable_leftBelowPointSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (leftBelowPointSet f a b) :=
+  S.definable_projection (definable_leftBelowPairSet (S := S) (f := f) (a := a) (b := b) hf)
+
+/-- The right `minus`-witness point set is definable. -/
+theorem definable_rightBelowPointSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (rightBelowPointSet f a b) :=
+  S.definable_projection (definable_rightBelowPairSet (S := S) (f := f) (a := a) (b := b) hf)
 
 @[simp] theorem scalarToRn1_mem_leftAbovePointSet
     {f : ℝ → ℝ} {a b x : ℝ} :
@@ -2344,9 +2854,61 @@ theorem definable_rightAbovePointSet {S : OMinStructure} {f : ℝ → ℝ} {a b 
           by simpa [rn1ToScalar_scalarToRn1] using hxy,
           by simpa [localSignRel_plus, rn1ToScalar_scalarToRn1] using habove⟩
 
+@[simp] theorem scalarToRn1_mem_leftBelowPointSet
+    {f : ℝ → ℝ} {a b x : ℝ} :
+    scalarToRn1 x ∈ leftBelowPointSet f a b ↔
+      x ∈ Set.Ioo a b ∧ (leftSignSet .minus f a b x).Nonempty := by
+  rw [leftBelowPointSet, mem_prefixProjection]
+  constructor
+  · rintro ⟨y, hy⟩
+    rcases (fin_append_mem_leftBelowPairSet (x := scalarToRn1 x) (y := y)).mp hy with
+      ⟨hxIoo, hyIoo, hyx, hbelow⟩
+    refine ⟨hxIoo, ⟨rn1ToScalar y, ?_⟩⟩
+    exact ⟨hyIoo, hyx, by simpa [localSignRel_minus] using hbelow⟩
+  · rintro ⟨hxIoo, ⟨y, hyIoo, hyx, hbelow⟩⟩
+    refine ⟨scalarToRn1 y, ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_mem_leftBelowPairSet (x := scalarToRn1 x) (y := scalarToRn1 y)).2
+        ⟨by simpa [rn1ToScalar_scalarToRn1] using hxIoo,
+          by simpa [rn1ToScalar_scalarToRn1] using hyIoo,
+          by simpa [rn1ToScalar_scalarToRn1] using hyx,
+          by simpa [localSignRel_minus, rn1ToScalar_scalarToRn1] using hbelow⟩
+
+@[simp] theorem scalarToRn1_mem_rightBelowPointSet
+    {f : ℝ → ℝ} {a b x : ℝ} :
+    scalarToRn1 x ∈ rightBelowPointSet f a b ↔
+      x ∈ Set.Ioo a b ∧ (rightSignSet .minus f a b x).Nonempty := by
+  rw [rightBelowPointSet, mem_prefixProjection]
+  constructor
+  · rintro ⟨y, hy⟩
+    rcases (fin_append_mem_rightBelowPairSet (x := scalarToRn1 x) (y := y)).mp hy with
+      ⟨hxIoo, hyIoo, hxy, hbelow⟩
+    refine ⟨hxIoo, ⟨rn1ToScalar y, ?_⟩⟩
+    exact ⟨hyIoo, hxy, by simpa [localSignRel_minus] using hbelow⟩
+  · rintro ⟨hxIoo, ⟨y, hyIoo, hxy, hbelow⟩⟩
+    refine ⟨scalarToRn1 y, ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_mem_rightBelowPairSet (x := scalarToRn1 x) (y := scalarToRn1 y)).2
+        ⟨by simpa [rn1ToScalar_scalarToRn1] using hxIoo,
+          by simpa [rn1ToScalar_scalarToRn1] using hyIoo,
+          by simpa [rn1ToScalar_scalarToRn1] using hxy,
+          by simpa [localSignRel_minus, rn1ToScalar_scalarToRn1] using hbelow⟩
+
 /-- The definable raw point set of Coste's `Φ+,+` pattern. -/
 def locPatternPPPointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
   leftAbovePointSet f a b ∩ rightAbovePointSet f a b
+
+/-- The definable raw point set of Coste's `Φ+,−` pattern. -/
+def locPatternPMPointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
+  leftAbovePointSet f a b ∩ rightBelowPointSet f a b
+
+/-- The definable raw point set of Coste's `Φ−,+` pattern. -/
+def locPatternMPPointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
+  leftBelowPointSet f a b ∩ rightAbovePointSet f a b
+
+/-- The definable raw point set of Coste's `Φ−,−` pattern. -/
+def locPatternMMPointSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 1) :=
+  leftBelowPointSet f a b ∩ rightBelowPointSet f a b
 
 /-- The `Φ+,+` point set is definable. -/
 theorem definable_locPatternPPPointSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
@@ -2355,6 +2917,30 @@ theorem definable_locPatternPPPointSet {S : OMinStructure} {f : ℝ → ℝ} {a 
   exact S.definable_inter
     (definable_leftAbovePointSet (S := S) (f := f) (a := a) (b := b) hf)
     (definable_rightAbovePointSet (S := S) (f := f) (a := a) (b := b) hf)
+
+/-- The `Φ+,−` point set is definable. -/
+theorem definable_locPatternPMPointSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (locPatternPMPointSet f a b) := by
+  exact S.definable_inter
+    (definable_leftAbovePointSet (S := S) (f := f) (a := a) (b := b) hf)
+    (definable_rightBelowPointSet (S := S) (f := f) (a := a) (b := b) hf)
+
+/-- The `Φ−,+` point set is definable. -/
+theorem definable_locPatternMPPointSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (locPatternMPPointSet f a b) := by
+  exact S.definable_inter
+    (definable_leftBelowPointSet (S := S) (f := f) (a := a) (b := b) hf)
+    (definable_rightAbovePointSet (S := S) (f := f) (a := a) (b := b) hf)
+
+/-- The `Φ−,−` point set is definable. -/
+theorem definable_locPatternMMPointSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (locPatternMMPointSet f a b) := by
+  exact S.definable_inter
+    (definable_leftBelowPointSet (S := S) (f := f) (a := a) (b := b) hf)
+    (definable_rightBelowPointSet (S := S) (f := f) (a := a) (b := b) hf)
 
 @[simp] theorem scalarToRn1_mem_locPatternPPPointSet
     {f : ℝ → ℝ} {a b x : ℝ} :
@@ -2372,6 +2958,54 @@ theorem definable_locPatternPPPointSet {S : OMinStructure} {f : ℝ → ℝ} {a 
       ⟨hleft, hright⟩
     exact ⟨⟨hxIoo, hleft⟩, ⟨hxIoo, hright⟩⟩
 
+@[simp] theorem scalarToRn1_mem_locPatternPMPointSet
+    {f : ℝ → ℝ} {a b x : ℝ} :
+    scalarToRn1 x ∈ locPatternPMPointSet f a b ↔ locPattern_pm f a b x := by
+  rw [locPatternPMPointSet, mem_inter_iff, scalarToRn1_mem_leftAbovePointSet,
+    scalarToRn1_mem_rightBelowPointSet]
+  constructor
+  · rintro ⟨⟨-, hleft⟩, ⟨-, hright⟩⟩
+    exact (locPattern_iff_nonempty_leftSignSet_rightSignSet
+      (f := f) (a := a) (b := b) (x := x) (l := .plus) (r := .minus)).2 ⟨hleft, hright⟩
+  · intro hpat
+    have hxIoo : x ∈ Set.Ioo a b := mem_Ioo_of_locPattern hpat
+    rcases (locPattern_iff_nonempty_leftSignSet_rightSignSet
+      (f := f) (a := a) (b := b) (x := x) (l := .plus) (r := .minus)).mp hpat with
+      ⟨hleft, hright⟩
+    exact ⟨⟨hxIoo, hleft⟩, ⟨hxIoo, hright⟩⟩
+
+@[simp] theorem scalarToRn1_mem_locPatternMPPointSet
+    {f : ℝ → ℝ} {a b x : ℝ} :
+    scalarToRn1 x ∈ locPatternMPPointSet f a b ↔ locPattern_mp f a b x := by
+  rw [locPatternMPPointSet, mem_inter_iff, scalarToRn1_mem_leftBelowPointSet,
+    scalarToRn1_mem_rightAbovePointSet]
+  constructor
+  · rintro ⟨⟨-, hleft⟩, ⟨-, hright⟩⟩
+    exact (locPattern_iff_nonempty_leftSignSet_rightSignSet
+      (f := f) (a := a) (b := b) (x := x) (l := .minus) (r := .plus)).2 ⟨hleft, hright⟩
+  · intro hpat
+    have hxIoo : x ∈ Set.Ioo a b := mem_Ioo_of_locPattern hpat
+    rcases (locPattern_iff_nonempty_leftSignSet_rightSignSet
+      (f := f) (a := a) (b := b) (x := x) (l := .minus) (r := .plus)).mp hpat with
+      ⟨hleft, hright⟩
+    exact ⟨⟨hxIoo, hleft⟩, ⟨hxIoo, hright⟩⟩
+
+@[simp] theorem scalarToRn1_mem_locPatternMMPointSet
+    {f : ℝ → ℝ} {a b x : ℝ} :
+    scalarToRn1 x ∈ locPatternMMPointSet f a b ↔ locPattern_mm f a b x := by
+  rw [locPatternMMPointSet, mem_inter_iff, scalarToRn1_mem_leftBelowPointSet,
+    scalarToRn1_mem_rightBelowPointSet]
+  constructor
+  · rintro ⟨⟨-, hleft⟩, ⟨-, hright⟩⟩
+    exact (locPattern_iff_nonempty_leftSignSet_rightSignSet
+      (f := f) (a := a) (b := b) (x := x) (l := .minus) (r := .minus)).2 ⟨hleft, hright⟩
+  · intro hpat
+    have hxIoo : x ∈ Set.Ioo a b := mem_Ioo_of_locPattern hpat
+    rcases (locPattern_iff_nonempty_leftSignSet_rightSignSet
+      (f := f) (a := a) (b := b) (x := x) (l := .minus) (r := .minus)).mp hpat with
+      ⟨hleft, hright⟩
+    exact ⟨⟨hxIoo, hleft⟩, ⟨hxIoo, hright⟩⟩
+
 /-- The set of real points satisfying Coste's `Φ+,+` pattern is definable. -/
 theorem definable_locPatternPPSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
     (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
@@ -2384,6 +3018,42 @@ theorem definable_locPatternPPSet {S : OMinStructure} {f : ℝ → ℝ} {a b : �
       (scalarToRn1_mem_locPatternPPPointSet (f := f) (a := a) (b := b) (x := rn1ToScalar x))
   simpa [DefinableSetOf, hEq] using hRaw
 
+/-- The set of real points satisfying Coste's `Φ+,−` pattern is definable. -/
+theorem definable_locPatternPMSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    DefinableSetOf S.Definable {x : ℝ | locPattern_pm f a b x} := by
+  have hRaw : S.Definable (locPatternPMPointSet f a b) :=
+    definable_locPatternPMPointSet (S := S) (f := f) (a := a) (b := b) hf
+  have hEq : locPatternPMPointSet f a b = encodeSet ℝ {x : ℝ | locPattern_pm f a b x} := by
+    ext x
+    simpa [mem_encodeSet_real, scalarToRn1_rn1ToScalar] using
+      (scalarToRn1_mem_locPatternPMPointSet (f := f) (a := a) (b := b) (x := rn1ToScalar x))
+  simpa [DefinableSetOf, hEq] using hRaw
+
+/-- The set of real points satisfying Coste's `Φ−,+` pattern is definable. -/
+theorem definable_locPatternMPSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    DefinableSetOf S.Definable {x : ℝ | locPattern_mp f a b x} := by
+  have hRaw : S.Definable (locPatternMPPointSet f a b) :=
+    definable_locPatternMPPointSet (S := S) (f := f) (a := a) (b := b) hf
+  have hEq : locPatternMPPointSet f a b = encodeSet ℝ {x : ℝ | locPattern_mp f a b x} := by
+    ext x
+    simpa [mem_encodeSet_real, scalarToRn1_rn1ToScalar] using
+      (scalarToRn1_mem_locPatternMPPointSet (f := f) (a := a) (b := b) (x := rn1ToScalar x))
+  simpa [DefinableSetOf, hEq] using hRaw
+
+/-- The set of real points satisfying Coste's `Φ−,−` pattern is definable. -/
+theorem definable_locPatternMMSet {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    DefinableSetOf S.Definable {x : ℝ | locPattern_mm f a b x} := by
+  have hRaw : S.Definable (locPatternMMPointSet f a b) :=
+    definable_locPatternMMPointSet (S := S) (f := f) (a := a) (b := b) hf
+  have hEq : locPatternMMPointSet f a b = encodeSet ℝ {x : ℝ | locPattern_mm f a b x} := by
+    ext x
+    simpa [mem_encodeSet_real, scalarToRn1_rn1ToScalar] using
+      (scalarToRn1_mem_locPatternMMPointSet (f := f) (a := a) (b := b) (x := rn1ToScalar x))
+  simpa [DefinableSetOf, hEq] using hRaw
+
 /-- An infinite family of `Φ+,+` points contains a nontrivial open interval. -/
 theorem exists_Ioo_subset_locPatternPP_of_infinite {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
     (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
@@ -2391,6 +3061,39 @@ theorem exists_Ioo_subset_locPatternPP_of_infinite {S : OMinStructure} {f : ℝ 
     ∃ u v : ℝ, u < v ∧ ∀ x ∈ Set.Ioo u v, locPattern_pp f a b x := by
   have hDef : DefinableSetOf S.Definable {x : ℝ | locPattern_pp f a b x} :=
     definable_locPatternPPSet (S := S) (f := f) (a := a) (b := b) hf
+  rcases definable_infinite_subset_real_contains_Ioo (S := S) hDef hInf with
+    ⟨u, v, huv, hsub⟩
+  exact ⟨u, v, huv, fun x hx => hsub hx⟩
+
+/-- An infinite family of `Φ+,−` points contains a nontrivial open interval. -/
+theorem exists_Ioo_subset_locPatternPM_of_infinite {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pm f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧ ∀ x ∈ Set.Ioo u v, locPattern_pm f a b x := by
+  have hDef : DefinableSetOf S.Definable {x : ℝ | locPattern_pm f a b x} :=
+    definable_locPatternPMSet (S := S) (f := f) (a := a) (b := b) hf
+  rcases definable_infinite_subset_real_contains_Ioo (S := S) hDef hInf with
+    ⟨u, v, huv, hsub⟩
+  exact ⟨u, v, huv, fun x hx => hsub hx⟩
+
+/-- An infinite family of `Φ−,+` points contains a nontrivial open interval. -/
+theorem exists_Ioo_subset_locPatternMP_of_infinite {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_mp f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧ ∀ x ∈ Set.Ioo u v, locPattern_mp f a b x := by
+  have hDef : DefinableSetOf S.Definable {x : ℝ | locPattern_mp f a b x} :=
+    definable_locPatternMPSet (S := S) (f := f) (a := a) (b := b) hf
+  rcases definable_infinite_subset_real_contains_Ioo (S := S) hDef hInf with
+    ⟨u, v, huv, hsub⟩
+  exact ⟨u, v, huv, fun x hx => hsub hx⟩
+
+/-- An infinite family of `Φ−,−` points contains a nontrivial open interval. -/
+theorem exists_Ioo_subset_locPatternMM_of_infinite {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_mm f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧ ∀ x ∈ Set.Ioo u v, locPattern_mm f a b x := by
+  have hDef : DefinableSetOf S.Definable {x : ℝ | locPattern_mm f a b x} :=
+    definable_locPatternMMSet (S := S) (f := f) (a := a) (b := b) hf
   rcases definable_infinite_subset_real_contains_Ioo (S := S) hDef hInf with
     ⟨u, v, huv, hsub⟩
   exact ⟨u, v, huv, fun x hx => hsub hx⟩
@@ -2581,6 +3284,52 @@ theorem not_locPattern_pp_on_Ioo_of_strictAntiOn {f : ℝ → ℝ} {a b : ℝ}
   obtain ⟨x, hx⟩ := exists_between hab
   exact not_locPattern_pp_at_of_strictAntiOn hanti hx (hpat x hx)
 
+/-- If `Φ+,+` holds at a point of an interval, then the image of that interval is not a singleton.
+-/
+theorem not_subsingleton_image_Ioo_of_locPattern_pp_at {f : ℝ → ℝ} {a b x : ℝ}
+    (hpat : locPattern_pp f a b x) :
+    ¬ Set.Subsingleton (f '' Set.Ioo a b) := by
+  intro hsub
+  rcases hpat with ⟨ε, hεpos, hεsub, -, hright⟩
+  let y : ℝ := x + ε / 2
+  have hy_left : x < y := by
+    dsimp [y]
+    linarith
+  have hy_right : y < x + ε := by
+    dsimp [y]
+    linarith
+  have hxI : x ∈ Set.Ioo a b := hεsub ⟨by
+    linarith, by
+    linarith [hεpos]⟩
+  have hyI : y ∈ Set.Ioo a b := hεsub ⟨by
+    dsimp [y]
+    linarith, hy_right⟩
+  have hEq : f x = f y := hsub ⟨x, hxI, rfl⟩ ⟨y, hyI, rfl⟩
+  exact (ne_of_lt (hright y hy_left hy_right)) hEq
+
+/-- If `Φ+,+` holds everywhere on an interval, then `f` is not constant on any nontrivial
+subinterval. -/
+theorem no_const_subinterval_of_locPattern_pp_on_Ioo {f : ℝ → ℝ} {a b : ℝ}
+    (hpat : ∀ x ∈ Set.Ioo a b, locPattern_pp f a b x) :
+    ∀ u v : ℝ, Set.Ioo u v ⊆ Set.Ioo a b → u < v →
+      ¬ Set.Subsingleton (f '' Set.Ioo u v) := by
+  intro u v huvSub huv hsub
+  obtain ⟨x, hx⟩ := exists_between huv
+  have hpatUV : locPattern_pp f u v x :=
+    locPattern_restrict_Ioo (hpat x (huvSub hx)) hx
+  exact not_subsingleton_image_Ioo_of_locPattern_pp_at hpatUV hsub
+
+/-- If `Φ+,+` holds everywhere on a nontrivial definable interval, Coste's Lemma 2.2 step 1 gives
+an injective smaller open subinterval. -/
+theorem exists_injectiveOn_Ioo_of_locPattern_pp_on_Ioo
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hab : a < b) (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hpat : ∀ x ∈ Set.Ioo a b, locPattern_pp f a b x) :
+    ∃ u v : ℝ, u < v ∧ Set.Ioo u v ⊆ Set.Ioo a b ∧ Set.InjOn f (Set.Ioo u v) := by
+  exact exists_injectiveOn_Ioo_of_no_const_subinterval
+    (S := S) (f := f) (a := a) (b := b) hab hf
+    (no_const_subinterval_of_locPattern_pp_on_Ioo hpat)
+
 /-- A strictly decreasing function cannot satisfy `Φ−,−` at a point. -/
 theorem not_locPattern_mm_at_of_strictAntiOn {f : ℝ → ℝ} {a b x : ℝ}
     (hanti : StrictAntiOn f (Set.Ioo a b)) (hx : x ∈ Set.Ioo a b) :
@@ -2715,6 +3464,46 @@ theorem exists_dropLeft_on_Ioo_outside_finite_of_locPattern_pp_on_Ioo_and_injOn
     exact hxbad (by simpa using hxmem)
   exact exists_dropLeft_of_not_mem_eventuallyBelowSet_of_injOn hinj hx hxB
 
+/-- On an injective interval where `Φ+,+` holds everywhere, we may shrink to a smaller open
+interval on which every point has both a strict left-drop and a strict right-drop witness. -/
+theorem exists_Ioo_subset_bothDrops_of_locPattern_pp_on_Ioo_and_injOn
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hab : a < b)
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hinj : Set.InjOn f (Set.Ioo a b))
+    (hpat : ∀ x ∈ Set.Ioo a b, locPattern_pp f a b x) :
+    ∃ u v : ℝ, u < v ∧ Set.Ioo u v ⊆ Set.Ioo a b ∧
+      ∀ x ∈ Set.Ioo u v,
+        (∃ y ∈ Set.Ioo a b, y < x ∧ f y < f x) ∧
+        (∃ z ∈ Set.Ioo a b, x < z ∧ f z < f x) := by
+  rcases exists_dropRight_on_Ioo_outside_finite_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := a) (b := b) hf hinj hpat with
+    ⟨badR, hR⟩
+  rcases exists_dropLeft_on_Ioo_outside_finite_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := a) (b := b) hf hinj hpat with
+    ⟨badL, hL⟩
+  let badSet : Set ℝ := (badR : Set ℝ) ∪ (badL : Set ℝ)
+  have hBadFin : badSet.Finite := badR.finite_toSet.union badL.finite_toSet
+  have hGoodInf : (Set.Ioo a b \ badSet).Infinite := (Set.Ioo_infinite hab).diff hBadFin
+  rcases hGoodInf.nonempty with ⟨x, hxGood⟩
+  have hxMem : x ∈ Set.Ioo a b ∩ badSetᶜ := ⟨hxGood.1, hxGood.2⟩
+  have hOpen : IsOpen (Set.Ioo a b ∩ badSetᶜ) := by
+    exact isOpen_Ioo.inter hBadFin.isClosed.isOpen_compl
+  rcases mem_nhds_iff_exists_Ioo_subset.mp (hOpen.mem_nhds hxMem) with ⟨u, v, hxuv, huvSub⟩
+  refine ⟨u, v, lt_trans hxuv.1 hxuv.2, ?_, ?_⟩
+  · intro t ht
+    exact (huvSub ht).1
+  · intro t ht
+    have htMem : t ∈ Set.Ioo a b ∩ badSetᶜ := huvSub ht
+    have htIoo : t ∈ Set.Ioo a b := htMem.1
+    have htNotR : t ∉ (badR : Set ℝ) := by
+      intro htR
+      exact htMem.2 (Or.inl htR)
+    have htNotL : t ∉ (badL : Set ℝ) := by
+      intro htL
+      exact htMem.2 (Or.inr htL)
+    exact ⟨hL t htIoo htNotL, hR t htIoo htNotR⟩
+
 /-- Coste's property `(*)` forces every right-drop set `C_x` to be infinite: otherwise its
 maximum would contradict `(*)` at that maximum point. -/
 theorem dropRightSet_infinite_of_rightDrop_everywhere
@@ -2758,6 +3547,51 @@ theorem dropRightInteriorSet_nonempty_on_Ioo_of_rightDrop_everywhere
     ∀ x ∈ Set.Ioo a b, (dropRightInteriorSet f a b x).Nonempty := by
   intro x hx
   exact dropRightInteriorSet_nonempty_of_rightDrop_everywhere
+    (S := S) (f := f) (a := a) (b := b) (x := x) hf hx hstar
+
+/-- Coste's leftward property `(*)` forces every left-drop set to be infinite: otherwise its
+minimum would contradict `(*)` at that minimum point. -/
+theorem dropLeftSet_infinite_of_leftDrop_everywhere
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hx : x ∈ Set.Ioo a b)
+    (hstar : ∀ y ∈ Set.Ioo a b, ∃ z ∈ Set.Ioo a b, z < y ∧ f z < f y) :
+    (dropLeftSet f a b x).Infinite := by
+  have hne : (dropLeftSet f a b x).Nonempty := by
+    rcases hstar x hx with ⟨y, hy, hyx, hylt⟩
+    exact ⟨y, hy, hyx, hylt⟩
+  by_contra hInf
+  have hfin : (dropLeftSet f a b x).Finite := Set.not_infinite.mp hInf
+  obtain ⟨y, hyCx, hymin⟩ := Set.Finite.subset_interval_has_min hfin hne
+  rcases hstar y hyCx.1 with ⟨z, hzIoo, hzy, hzylt⟩
+  have hzCx : z ∈ dropLeftSet f a b x := by
+    refine ⟨hzIoo, lt_trans hzy hyCx.2.1, ?_⟩
+    exact lt_trans hzylt hyCx.2.2
+  have hyle : y ≤ z := hymin z hzCx
+  exact (not_le_of_gt hzy) hyle
+
+/-- Under the leftward version of Coste's property `(*)`, every left-drop set has nonempty
+witness-based interior. -/
+theorem dropLeftInteriorSet_nonempty_of_leftDrop_everywhere
+    {S : OMinStructure} {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hx : x ∈ Set.Ioo a b)
+    (hstar : ∀ y ∈ Set.Ioo a b, ∃ z ∈ Set.Ioo a b, z < y ∧ f z < f y) :
+    (dropLeftInteriorSet f a b x).Nonempty := by
+  have hInf : (dropLeftSet f a b x).Infinite :=
+    dropLeftSet_infinite_of_leftDrop_everywhere hx hstar
+  rcases exists_Ioo_subset_dropLeftSet_of_infinite (S := S) (f := f) (a := a) (b := b)
+      (x := x) hf hInf with ⟨u, v, huv, hsub⟩
+  exact dropLeftInteriorSet_nonempty_of_exists_Ioo_subset huv hsub
+
+/-- Under the leftward version of Coste's property `(*)`, every left-drop set on the ambient
+interval has nonempty witness-based interior. -/
+theorem dropLeftInteriorSet_nonempty_on_Ioo_of_leftDrop_everywhere
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hstar : ∀ y ∈ Set.Ioo a b, ∃ z ∈ Set.Ioo a b, z < y ∧ f z < f y) :
+    ∀ x ∈ Set.Ioo a b, (dropLeftInteriorSet f a b x).Nonempty := by
+  intro x hx
+  exact dropLeftInteriorSet_nonempty_of_leftDrop_everywhere
     (S := S) (f := f) (a := a) (b := b) (x := x) hf hx hstar
 
 /-- If `Φ+,+` holds on an injective interval, we may shrink to a tail subinterval on which
@@ -2827,6 +3661,311 @@ theorem exists_head_leftDrop_everywhere_of_locPattern_pp_on_Ioo_and_injOn
     simpa [B] using
       (exists_dropLeft_of_not_mem_eventuallyBelowSet_of_injOn
         (f := f) (a := a) (b := b) hinj hx hxB)
+
+/-- Restricting a definable one-variable map to a smaller open interval preserves definability. -/
+theorem definableMapOf_restrict_Ioo_subset
+    {S : OMinStructure} {f : ℝ → ℝ} {a b u v : ℝ}
+    (hsub : Set.Ioo u v ⊆ Set.Ioo a b)
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    DefinableMapOf S.Definable (Set.Ioo u v) f := by
+  let G : Set (Rn 2) := encodeSet (ℝ × ℝ) (rawGraph (Set.Ioo a b) f)
+  let H : Set (Rn 2) := rawProdSet 1 1 (encodeSet ℝ (Set.Ioo u v)) (Set.univ : Set (Rn 1))
+  have hG : S.Definable G := by
+    simpa [G, DefinableMapOf, DefinableSetOf] using hf
+  have hH : S.Definable H := by
+    dsimp [H]
+    exact S.definable_prod
+      (by simpa [DefinableSetOf] using S.definableIoo u v)
+      S.definable_univ
+  have hEq : G ∩ H = encodeSet (ℝ × ℝ) (rawGraph (Set.Ioo u v) f) := by
+    ext z
+    constructor
+    · intro hz
+      rcases hz with ⟨hzG, hzH⟩
+      rw [mem_encodeSet_real_prod] at hzG ⊢
+      rw [mem_rawProdSet, mem_encodeSet_real] at hzH
+      exact ⟨hzH.1, hzG.2⟩
+    · intro hz
+      have hzG : z ∈ G := by
+        dsimp [G]
+        rw [mem_encodeSet_real_prod] at hz ⊢
+        exact ⟨hsub hz.1, hz.2⟩
+      have hzH : z ∈ H := by
+        dsimp [H]
+        rw [mem_rawProdSet, mem_encodeSet_real]
+        exact ⟨hz.1, trivial⟩
+      exact ⟨hzG, hzH⟩
+  simpa [DefinableMapOf, DefinableSetOf, G, H, hEq] using S.definable_inter hG hH
+
+/-- On an injective interval where `Φ+,+` holds everywhere, we may shrink to a tail subinterval
+on which every right-drop set has nonempty witness-based interior. -/
+theorem exists_tail_rightDropInterior_nonempty_of_locPattern_pp_on_Ioo_and_injOn
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hab : a < b)
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hinj : Set.InjOn f (Set.Ioo a b))
+    (hpat : ∀ x ∈ Set.Ioo a b, locPattern_pp f a b x) :
+    ∃ c, a ≤ c ∧ c < b ∧
+      ∀ x ∈ Set.Ioo c b, (dropRightInteriorSet f c b x).Nonempty := by
+  rcases exists_tail_rightDrop_everywhere_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := a) (b := b) hab hf hinj hpat with ⟨c, hac, hcb, hstar⟩
+  have hsub : Set.Ioo c b ⊆ Set.Ioo a b := by
+    intro x hx
+    exact ⟨lt_of_le_of_lt hac hx.1, hx.2⟩
+  have hfcb : DefinableMapOf S.Definable (Set.Ioo c b) f :=
+    definableMapOf_restrict_Ioo_subset (S := S) (f := f) (a := a) (b := b) (u := c) (v := b)
+      hsub hf
+  refine ⟨c, hac, hcb, ?_⟩
+  intro x hx
+  exact dropRightInteriorSet_nonempty_of_rightDrop_everywhere
+    (S := S) (f := f) (a := c) (b := b) (x := x) hfcb hx hstar
+
+/-- On an injective interval where `Φ+,+` holds everywhere, we may shrink to a head subinterval
+on which every left-drop set has nonempty witness-based interior. -/
+theorem exists_head_leftDropInterior_nonempty_of_locPattern_pp_on_Ioo_and_injOn
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hab : a < b)
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hinj : Set.InjOn f (Set.Ioo a b))
+    (hpat : ∀ x ∈ Set.Ioo a b, locPattern_pp f a b x) :
+    ∃ c, a < c ∧ c ≤ b ∧
+      ∀ x ∈ Set.Ioo a c, (dropLeftInteriorSet f a c x).Nonempty := by
+  rcases exists_head_leftDrop_everywhere_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := a) (b := b) hab hf hinj hpat with ⟨c, hac, hcb, hstar⟩
+  have hsub : Set.Ioo a c ⊆ Set.Ioo a b := by
+    intro x hx
+    exact ⟨hx.1, lt_of_lt_of_le hx.2 hcb⟩
+  have hfac : DefinableMapOf S.Definable (Set.Ioo a c) f :=
+    definableMapOf_restrict_Ioo_subset (S := S) (f := f) (a := a) (b := b) (u := a) (v := c)
+      hsub hf
+  refine ⟨c, hac, hcb, ?_⟩
+  intro x hx
+  exact dropLeftInteriorSet_nonempty_of_leftDrop_everywhere
+    (S := S) (f := f) (a := a) (b := c) (x := x) hfac hx hstar
+
+/-- An infinite family of `Φ+,+` points contains a smaller interval on which every right-drop set
+has nonempty witness-based interior. -/
+theorem exists_Ioo_subset_rightDropInterior_nonempty_of_infinite_locPatternPP
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧ ∀ x ∈ Set.Ioo u v, (dropRightInteriorSet f u v x).Nonempty := by
+  rcases exists_Ioo_subset_locPatternPP_of_infinite (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hpat⟩
+  have hsub : Set.Ioo u v ⊆ Set.Ioo a b := by
+    intro x hx
+    exact mem_Ioo_of_locPattern (hpat x hx)
+  have hfuv : DefinableMapOf S.Definable (Set.Ioo u v) f :=
+    definableMapOf_restrict_Ioo_subset (S := S) (f := f) (a := a) (b := b) (u := u) (v := v)
+      hsub hf
+  have hpatuv : ∀ x ∈ Set.Ioo u v, locPattern_pp f u v x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpat x hx) hx
+  rcases exists_injectiveOn_Ioo_of_locPattern_pp_on_Ioo
+      (S := S) (f := f) (a := u) (b := v) huv hfuv hpatuv with
+    ⟨u', v', hu'v', hsub', hinj'⟩
+  have hfu'v' : DefinableMapOf S.Definable (Set.Ioo u' v') f :=
+    definableMapOf_restrict_Ioo_subset
+      (S := S) (f := f) (a := u) (b := v) (u := u') (v := v') hsub' hfuv
+  have hpatu'v' : ∀ x ∈ Set.Ioo u' v', locPattern_pp f u' v' x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatuv x (hsub' hx)) hx
+  rcases exists_tail_rightDropInterior_nonempty_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := u') (b := v') hu'v' hfu'v' hinj' hpatu'v' with
+    ⟨c, hcu, hcv, hdrop⟩
+  exact ⟨c, v', hcv, hdrop⟩
+
+/-- An infinite family of `Φ+,+` points contains a smaller interval on which `Φ+,+` still holds
+everywhere and every right-drop set has nonempty witness-based interior. -/
+theorem exists_Ioo_subset_locPatternPP_and_rightDropInterior_nonempty_of_infinite_locPatternPP
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧
+      (∀ x ∈ Set.Ioo u v, locPattern_pp f u v x) ∧
+      (∀ x ∈ Set.Ioo u v, (dropRightInteriorSet f u v x).Nonempty) := by
+  rcases exists_Ioo_subset_locPatternPP_of_infinite (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hpat⟩
+  have hsub : Set.Ioo u v ⊆ Set.Ioo a b := by
+    intro x hx
+    exact mem_Ioo_of_locPattern (hpat x hx)
+  have hfuv : DefinableMapOf S.Definable (Set.Ioo u v) f :=
+    definableMapOf_restrict_Ioo_subset (S := S) (f := f) (a := a) (b := b) (u := u) (v := v)
+      hsub hf
+  have hpatuv : ∀ x ∈ Set.Ioo u v, locPattern_pp f u v x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpat x hx) hx
+  rcases exists_injectiveOn_Ioo_of_locPattern_pp_on_Ioo
+      (S := S) (f := f) (a := u) (b := v) huv hfuv hpatuv with
+    ⟨u', v', hu'v', hsub', hinj'⟩
+  have hfu'v' : DefinableMapOf S.Definable (Set.Ioo u' v') f :=
+    definableMapOf_restrict_Ioo_subset
+      (S := S) (f := f) (a := u) (b := v) (u := u') (v := v') hsub' hfuv
+  have hpatu'v' : ∀ x ∈ Set.Ioo u' v', locPattern_pp f u' v' x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatuv x (hsub' hx)) hx
+  rcases exists_tail_rightDropInterior_nonempty_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := u') (b := v') hu'v' hfu'v' hinj' hpatu'v' with
+    ⟨c, hcu, hcv, hdrop⟩
+  have hpatcv : ∀ x ∈ Set.Ioo c v', locPattern_pp f c v' x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatu'v' x ⟨lt_of_le_of_lt hcu hx.1, hx.2⟩) hx
+  exact ⟨c, v', hcv, hpatcv, hdrop⟩
+
+/-- A strengthened version of the previous theorem that also records the extracted interval as a
+subinterval of the original ambient interval `(a,b)`. -/
+theorem exists_Ioo_subset_locPatternPP_and_rightDropInterior_nonempty_of_infinite_locPatternPP_with_subset
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧ Set.Ioo u v ⊆ Set.Ioo a b ∧
+      (∀ x ∈ Set.Ioo u v, locPattern_pp f u v x) ∧
+      (∀ x ∈ Set.Ioo u v, (dropRightInteriorSet f u v x).Nonempty) := by
+  rcases exists_Ioo_subset_locPatternPP_of_infinite (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hpat⟩
+  have hsub : Set.Ioo u v ⊆ Set.Ioo a b := by
+    intro x hx
+    exact mem_Ioo_of_locPattern (hpat x hx)
+  have hfuv : DefinableMapOf S.Definable (Set.Ioo u v) f :=
+    definableMapOf_restrict_Ioo_subset (S := S) (f := f) (a := a) (b := b) (u := u) (v := v)
+      hsub hf
+  have hpatuv : ∀ x ∈ Set.Ioo u v, locPattern_pp f u v x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpat x hx) hx
+  rcases exists_injectiveOn_Ioo_of_locPattern_pp_on_Ioo
+      (S := S) (f := f) (a := u) (b := v) huv hfuv hpatuv with
+    ⟨u', v', hu'v', hsub', hinj'⟩
+  have hsub'₀ : Set.Ioo u' v' ⊆ Set.Ioo a b := by
+    intro x hx
+    exact hsub (hsub' hx)
+  have hfu'v' : DefinableMapOf S.Definable (Set.Ioo u' v') f :=
+    definableMapOf_restrict_Ioo_subset
+      (S := S) (f := f) (a := a) (b := b) (u := u') (v := v') hsub'₀ hf
+  have hpatu'v' : ∀ x ∈ Set.Ioo u' v', locPattern_pp f u' v' x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatuv x (hsub' hx)) hx
+  rcases exists_tail_rightDropInterior_nonempty_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := u') (b := v') hu'v' hfu'v' hinj' hpatu'v' with
+    ⟨c, hcu, hcv, hdrop⟩
+  have hsubcv : Set.Ioo c v' ⊆ Set.Ioo a b := by
+    intro x hx
+    exact hsub'₀ ⟨lt_of_le_of_lt hcu hx.1, hx.2⟩
+  have hpatcv : ∀ x ∈ Set.Ioo c v', locPattern_pp f c v' x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatu'v' x ⟨lt_of_le_of_lt hcu hx.1, hx.2⟩) hx
+  exact ⟨c, v', hcv, hsubcv, hpatcv, hdrop⟩
+
+/-- An infinite family of `Φ+,+` points contains a smaller interval on which every left-drop set
+has nonempty witness-based interior. -/
+theorem exists_Ioo_subset_leftDropInterior_nonempty_of_infinite_locPatternPP
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧ ∀ x ∈ Set.Ioo u v, (dropLeftInteriorSet f u v x).Nonempty := by
+  rcases exists_Ioo_subset_locPatternPP_of_infinite (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hpat⟩
+  have hsub : Set.Ioo u v ⊆ Set.Ioo a b := by
+    intro x hx
+    exact mem_Ioo_of_locPattern (hpat x hx)
+  have hfuv : DefinableMapOf S.Definable (Set.Ioo u v) f :=
+    definableMapOf_restrict_Ioo_subset (S := S) (f := f) (a := a) (b := b) (u := u) (v := v)
+      hsub hf
+  have hpatuv : ∀ x ∈ Set.Ioo u v, locPattern_pp f u v x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpat x hx) hx
+  rcases exists_injectiveOn_Ioo_of_locPattern_pp_on_Ioo
+      (S := S) (f := f) (a := u) (b := v) huv hfuv hpatuv with
+    ⟨u', v', hu'v', hsub', hinj'⟩
+  have hfu'v' : DefinableMapOf S.Definable (Set.Ioo u' v') f :=
+    definableMapOf_restrict_Ioo_subset
+      (S := S) (f := f) (a := u) (b := v) (u := u') (v := v') hsub' hfuv
+  have hpatu'v' : ∀ x ∈ Set.Ioo u' v', locPattern_pp f u' v' x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatuv x (hsub' hx)) hx
+  rcases exists_head_leftDropInterior_nonempty_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := u') (b := v') hu'v' hfu'v' hinj' hpatu'v' with
+    ⟨c, huc, hcv, hdrop⟩
+  exact ⟨u', c, huc, hdrop⟩
+
+/-- An infinite family of `Φ+,+` points contains a smaller interval on which `Φ+,+` still holds
+everywhere and every left-drop set has nonempty witness-based interior. -/
+theorem exists_Ioo_subset_locPatternPP_and_leftDropInterior_nonempty_of_infinite_locPatternPP
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧
+      (∀ x ∈ Set.Ioo u v, locPattern_pp f u v x) ∧
+      (∀ x ∈ Set.Ioo u v, (dropLeftInteriorSet f u v x).Nonempty) := by
+  rcases exists_Ioo_subset_locPatternPP_of_infinite (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hpat⟩
+  have hsub : Set.Ioo u v ⊆ Set.Ioo a b := by
+    intro x hx
+    exact mem_Ioo_of_locPattern (hpat x hx)
+  have hfuv : DefinableMapOf S.Definable (Set.Ioo u v) f :=
+    definableMapOf_restrict_Ioo_subset (S := S) (f := f) (a := a) (b := b) (u := u) (v := v)
+      hsub hf
+  have hpatuv : ∀ x ∈ Set.Ioo u v, locPattern_pp f u v x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpat x hx) hx
+  rcases exists_injectiveOn_Ioo_of_locPattern_pp_on_Ioo
+      (S := S) (f := f) (a := u) (b := v) huv hfuv hpatuv with
+    ⟨u', v', hu'v', hsub', hinj'⟩
+  have hfu'v' : DefinableMapOf S.Definable (Set.Ioo u' v') f :=
+    definableMapOf_restrict_Ioo_subset
+      (S := S) (f := f) (a := u) (b := v) (u := u') (v := v') hsub' hfuv
+  have hpatu'v' : ∀ x ∈ Set.Ioo u' v', locPattern_pp f u' v' x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatuv x (hsub' hx)) hx
+  rcases exists_head_leftDropInterior_nonempty_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := u') (b := v') hu'v' hfu'v' hinj' hpatu'v' with
+    ⟨c, huc, hcv, hdrop⟩
+  have hpatuc : ∀ x ∈ Set.Ioo u' c, locPattern_pp f u' c x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatu'v' x ⟨hx.1, lt_of_lt_of_le hx.2 hcv⟩) hx
+  exact ⟨u', c, huc, hpatuc, hdrop⟩
+
+/-- A strengthened version of the previous theorem that also records the extracted interval as a
+subinterval of the original ambient interval `(a,b)`. -/
+theorem exists_Ioo_subset_locPatternPP_and_leftDropInterior_nonempty_of_infinite_locPatternPP_with_subset
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v : ℝ, u < v ∧ Set.Ioo u v ⊆ Set.Ioo a b ∧
+      (∀ x ∈ Set.Ioo u v, locPattern_pp f u v x) ∧
+      (∀ x ∈ Set.Ioo u v, (dropLeftInteriorSet f u v x).Nonempty) := by
+  rcases exists_Ioo_subset_locPatternPP_of_infinite (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hpat⟩
+  have hsub : Set.Ioo u v ⊆ Set.Ioo a b := by
+    intro x hx
+    exact mem_Ioo_of_locPattern (hpat x hx)
+  have hfuv : DefinableMapOf S.Definable (Set.Ioo u v) f :=
+    definableMapOf_restrict_Ioo_subset (S := S) (f := f) (a := a) (b := b) (u := u) (v := v)
+      hsub hf
+  have hpatuv : ∀ x ∈ Set.Ioo u v, locPattern_pp f u v x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpat x hx) hx
+  rcases exists_injectiveOn_Ioo_of_locPattern_pp_on_Ioo
+      (S := S) (f := f) (a := u) (b := v) huv hfuv hpatuv with
+    ⟨u', v', hu'v', hsub', hinj'⟩
+  have hsub'₀ : Set.Ioo u' v' ⊆ Set.Ioo a b := by
+    intro x hx
+    exact hsub (hsub' hx)
+  have hfu'v' : DefinableMapOf S.Definable (Set.Ioo u' v') f :=
+    definableMapOf_restrict_Ioo_subset
+      (S := S) (f := f) (a := a) (b := b) (u := u') (v := v') hsub'₀ hf
+  have hpatu'v' : ∀ x ∈ Set.Ioo u' v', locPattern_pp f u' v' x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatuv x (hsub' hx)) hx
+  rcases exists_head_leftDropInterior_nonempty_of_locPattern_pp_on_Ioo_and_injOn
+      (S := S) (f := f) (a := u') (b := v') hu'v' hfu'v' hinj' hpatu'v' with
+    ⟨c, huc, hcv, hdrop⟩
+  have hsubuc : Set.Ioo u' c ⊆ Set.Ioo a b := by
+    intro x hx
+    exact hsub'₀ ⟨hx.1, lt_of_lt_of_le hx.2 hcv⟩
+  have hpatuc : ∀ x ∈ Set.Ioo u' c, locPattern_pp f u' c x := by
+    intro x hx
+    exact locPattern_restrict_Ioo (hpatu'v' x ⟨hx.1, lt_of_lt_of_le hx.2 hcv⟩) hx
+  exact ⟨u', c, huc, hsubuc, hpatuc, hdrop⟩
 
 /-- Crossing patterns `Ψ` from Coste's proof: points on the left and right of `x` are compared
 directly, rather than against `f x`. -/
@@ -3073,6 +4212,314 @@ theorem rightAboveSet_nonempty_of_locPattern_pp {f : ℝ → ℝ} {a b x : ℝ}
   rcases exists_between hxu with ⟨t, ht⟩
   exact ⟨t, hsub ht⟩
 
+/-- Left endpoints of open intervals contained in `dropRightSet f a b x`. -/
+def dropRightIntervalStartSet (f : ℝ → ℝ) (a b x : ℝ) : Set ℝ :=
+  {u : ℝ | ∃ v : ℝ, u < v ∧ Set.Ioo u v ⊆ dropRightSet f a b x}
+
+@[simp] theorem mem_dropRightIntervalStartSet {f : ℝ → ℝ} {a b x u : ℝ} :
+    u ∈ dropRightIntervalStartSet f a b x ↔
+      ∃ v : ℝ, u < v ∧ Set.Ioo u v ⊆ dropRightSet f a b x := Iff.rfl
+
+/-- Raw triples `(u,v,t)` with `u < t < v` and `t ∉ dropRightSet f a b x`. -/
+def badDropRightIntervalTripleSet (f : ℝ → ℝ) (a b x : ℝ) : Set (Rn 3) :=
+  let Lt : Set (Rn 2) := encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}
+  let LtUT : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 2 1 Lt (Set.univ : Set (Rn 1)))
+  let LtTV : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 1 2 (Set.univ : Set (Rn 1)) Lt)
+  let Tbad : Set (Rn 3) :=
+    rawProdSet 2 1 (Set.univ : Set (Rn 2)) (encodeSet ℝ (dropRightSet f a b x)ᶜ)
+  LtUT ∩ LtTV ∩ Tbad
+
+/-- The bad-right-interval triple set is definable. -/
+theorem definable_badDropRightIntervalTripleSet {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (badDropRightIntervalTripleSet f a b x) := by
+  let Lt : Set (Rn 2) := encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}
+  let LtUT : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 2 1 Lt (Set.univ : Set (Rn 1)))
+  let LtTV : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 1 2 (Set.univ : Set (Rn 1)) Lt)
+  let Tbad : Set (Rn 3) :=
+    rawProdSet 2 1 (Set.univ : Set (Rn 2)) (encodeSet ℝ (dropRightSet f a b x)ᶜ)
+  have hLt : S.Definable Lt := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hLtUT : S.Definable LtUT := by
+    dsimp [LtUT]
+    exact S.definableReindex swapFin3Tail (S.definable_prod hLt S.definable_univ)
+  have hLtTV : S.Definable LtTV := by
+    dsimp [LtTV]
+    exact S.definableReindex swapFin3Tail (S.definable_prod S.definable_univ hLt)
+  have hTbad : S.Definable Tbad := by
+    dsimp [Tbad]
+    exact S.definable_prod S.definable_univ <|
+      by simpa [DefinableSetOf] using
+        S.definable_compl (definable_dropRightSet (S := S) (f := f) (a := a) (b := b) (x := x) hf)
+  dsimp [badDropRightIntervalTripleSet, Lt, LtUT, LtTV, Tbad]
+  exact S.definable_inter (S.definable_inter hLtUT hLtTV) hTbad
+
+@[simp] theorem fin_append_triple_mem_badDropRightIntervalTripleSet
+    {f : ℝ → ℝ} {a b x : ℝ} {u v t : Rn 1} :
+    Fin.append (Fin.append u v) t ∈ badDropRightIntervalTripleSet f a b x ↔
+      rn1ToScalar u < rn1ToScalar t ∧
+      rn1ToScalar t < rn1ToScalar v ∧
+      rn1ToScalar t ∉ dropRightSet f a b x := by
+  dsimp [badDropRightIntervalTripleSet]
+  rw [mem_inter_iff, mem_inter_iff]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, mem_rawProdSet, splitAtEquiv_fin_append,
+    fin_append_mem_ltPairSet]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, fin_append_assoc_rn1, mem_rawProdSet,
+    splitAtEquiv_fin_append, fin_append_mem_ltPairSet]
+  rw [mem_rawProdSet, splitAtEquiv_fin_append, mem_encodeSet_real, mem_compl_iff]
+  simp [and_assoc, and_comm]
+
+/-- Raw pairs `(u,v)` for which some interior point of `(u,v)` lies outside `dropRightSet`. -/
+def badDropRightIntervalPairSet (f : ℝ → ℝ) (a b x : ℝ) : Set (Rn 2) :=
+  prefixProjection 2 1 (badDropRightIntervalTripleSet f a b x)
+
+/-- The bad-right-interval pair set is definable. -/
+theorem definable_badDropRightIntervalPairSet {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (badDropRightIntervalPairSet f a b x) := by
+  exact S.definable_projection
+    (definable_badDropRightIntervalTripleSet (S := S) (f := f) (a := a) (b := b) (x := x) hf)
+
+@[simp] theorem fin_append_mem_badDropRightIntervalPairSet
+    {f : ℝ → ℝ} {a b x : ℝ} {u v : Rn 1} :
+    Fin.append u v ∈ badDropRightIntervalPairSet f a b x ↔
+      ∃ t : ℝ, rn1ToScalar u < t ∧ t < rn1ToScalar v ∧ t ∉ dropRightSet f a b x := by
+  constructor
+  · intro huv
+    rcases huv with ⟨t, ht⟩
+    rcases (fin_append_triple_mem_badDropRightIntervalTripleSet
+      (u := u) (v := v) (t := t)).mp ht with ⟨hut, htv, htbad⟩
+    exact ⟨rn1ToScalar t, hut, htv, by simpa using htbad⟩
+  · rintro ⟨t, hut, htv, htbad⟩
+    refine ⟨scalarToRn1 t, ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_triple_mem_badDropRightIntervalTripleSet
+        (u := u) (v := v) (t := scalarToRn1 t)).2
+        ⟨hut, htv, by simpa [rn1ToScalar_scalarToRn1] using htbad⟩
+
+/-- Raw pairs `(u,v)` with `u < v` and `Ioo u v ⊆ dropRightSet f a b x`. -/
+def dropRightIntervalPairSet (f : ℝ → ℝ) (a b x : ℝ) : Set (Rn 2) :=
+  encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2} ∩ (badDropRightIntervalPairSet f a b x)ᶜ
+
+/-- The right-interval pair set is definable. -/
+theorem definable_dropRightIntervalPairSet {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (dropRightIntervalPairSet f a b x) := by
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hBad : S.Definable (badDropRightIntervalPairSet f a b x) :=
+    definable_badDropRightIntervalPairSet (S := S) (f := f) (a := a) (b := b) (x := x) hf
+  dsimp [dropRightIntervalPairSet]
+  exact S.definable_inter hLt (S.definable_compl hBad)
+
+@[simp] theorem fin_append_mem_dropRightIntervalPairSet
+    {f : ℝ → ℝ} {a b x : ℝ} {u v : Rn 1} :
+    Fin.append u v ∈ dropRightIntervalPairSet f a b x ↔
+      rn1ToScalar u < rn1ToScalar v ∧
+      Set.Ioo (rn1ToScalar u) (rn1ToScalar v) ⊆ dropRightSet f a b x := by
+  rw [dropRightIntervalPairSet, mem_inter_iff, fin_append_mem_ltPairSet, mem_compl_iff,
+    fin_append_mem_badDropRightIntervalPairSet]
+  constructor
+  · rintro ⟨huv, hbad⟩
+    refine ⟨huv, ?_⟩
+    intro t ht
+    by_contra htbad
+    exact hbad ⟨t, ht.1, ht.2, htbad⟩
+  · rintro ⟨huv, hsub⟩
+    refine ⟨huv, ?_⟩
+    rintro ⟨t, hut, htv, htbad⟩
+    exact htbad (hsub ⟨hut, htv⟩)
+
+/-- The startpoint set is definable as the first-coordinate projection of the good interval pairs. -/
+theorem definable_dropRightIntervalStartSet {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    DefinableSetOf S.Definable (dropRightIntervalStartSet f a b x) := by
+  have hPair : S.Definable (dropRightIntervalPairSet f a b x) :=
+    definable_dropRightIntervalPairSet (S := S) (f := f) (a := a) (b := b) (x := x) hf
+  have hProj : S.Definable (prefixProjection 1 1 (dropRightIntervalPairSet f a b x)) :=
+    S.definable_projection hPair
+  have hEq :
+      prefixProjection 1 1 (dropRightIntervalPairSet f a b x) =
+        encodeSet ℝ (dropRightIntervalStartSet f a b x) := by
+    ext y
+    constructor
+    · intro hy
+      rcases hy with ⟨z, hz⟩
+      have hz' := (fin_append_mem_dropRightIntervalPairSet (u := y) (v := z)).mp hz
+      have hy' : rn1ToScalar y ∈ dropRightIntervalStartSet f a b x := by
+        exact ⟨rn1ToScalar z, hz'.1, hz'.2⟩
+      simpa [mem_encodeSet_real] using hy'
+    · intro hy
+      have hy' : rn1ToScalar y ∈ dropRightIntervalStartSet f a b x := by
+        simpa [mem_encodeSet_real] using hy
+      rcases hy' with ⟨v, hv, hsub⟩
+      refine ⟨scalarToRn1 v, ?_⟩
+      simpa [rn1ToScalar_scalarToRn1] using
+        (fin_append_mem_dropRightIntervalPairSet (u := y) (v := scalarToRn1 v)).2 ⟨hv, hsub⟩
+  simpa [DefinableSetOf, hEq] using hProj
+
+/-- If the startpoint set of good right-drop intervals is infinite, o-minimality shrinks it to a
+nontrivial open interval. -/
+theorem exists_Ioo_subset_dropRightIntervalStartSet_of_infinite {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : (dropRightIntervalStartSet f a b x).Infinite) :
+    ∃ u v : ℝ, u < v ∧ Set.Ioo u v ⊆ dropRightIntervalStartSet f a b x :=
+  definable_infinite_subset_real_contains_Ioo (S := S)
+    (definable_dropRightIntervalStartSet (S := S) (f := f) (a := a) (b := b) (x := x) hf) hInf
+
+/-- Every point of `dropRightInteriorSet` yields a left endpoint of an interval contained in
+`dropRightSet`. -/
+theorem exists_mem_dropRightIntervalStartSet_of_mem_dropRightInteriorSet
+    {f : ℝ → ℝ} {a b x z : ℝ}
+    (hz : z ∈ dropRightInteriorSet f a b x) :
+    ∃ u, u ∈ dropRightIntervalStartSet f a b x ∧ u < z := by
+  rcases exists_Ioo_subset_dropRightSet_left_of_mem_dropRightInteriorSet hz with ⟨u, huz, hsub⟩
+  exact ⟨u, ⟨z, huz, hsub⟩, huz⟩
+
+/-- Every point of `dropRightInteriorSet` carries a whole interval of left endpoints of drop
+intervals. -/
+theorem exists_Ioo_subset_dropRightIntervalStartSet_of_mem_dropRightInteriorSet
+    {f : ℝ → ℝ} {a b x z : ℝ}
+    (hz : z ∈ dropRightInteriorSet f a b x) :
+    ∃ u : ℝ, u < z ∧ Set.Ioo u z ⊆ dropRightIntervalStartSet f a b x := by
+  rcases exists_Ioo_subset_dropRightSet_left_of_mem_dropRightInteriorSet hz with ⟨u, huz, hsub⟩
+  refine ⟨u, huz, ?_⟩
+  intro t ht
+  refine ⟨z, ht.2, ?_⟩
+  intro s hs
+  exact hsub ⟨lt_trans ht.1 hs.1, hs.2⟩
+
+/-- A nonempty witness-based interior of `C_x` already forces infinitely many valid left
+endpoints of drop intervals. -/
+theorem dropRightIntervalStartSet_infinite_of_nonempty_dropRightInteriorSet
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hz : (dropRightInteriorSet f a b x).Nonempty) :
+    (dropRightIntervalStartSet f a b x).Infinite := by
+  rcases hz with ⟨z, hz⟩
+  rcases exists_Ioo_subset_dropRightIntervalStartSet_of_mem_dropRightInteriorSet hz with
+    ⟨u, huz, hsub⟩
+  exact (Set.Ioo_infinite huz).mono hsub
+
+/-- An infinite family of `Φ+,+` points contains a smaller interval and a base point whose
+right-drop interval-start set is infinite. -/
+theorem exists_point_with_infinite_dropRightIntervalStartSet_of_infinite_locPatternPP
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v x : ℝ, u < v ∧ x ∈ Set.Ioo u v ∧ locPattern_pp f u v x ∧
+      (dropRightIntervalStartSet f u v x).Infinite := by
+  rcases exists_Ioo_subset_locPatternPP_and_rightDropInterior_nonempty_of_infinite_locPatternPP
+      (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hpat, hdrop⟩
+  let x : ℝ := (u + v) / 2
+  have hx : x ∈ Set.Ioo u v := by
+    dsimp [x]
+    constructor <;> linarith
+  refine ⟨u, v, x, huv, hx, hpat x hx, ?_⟩
+  exact dropRightIntervalStartSet_infinite_of_nonempty_dropRightInteriorSet (hdrop x hx)
+
+/-- A strengthened version of the previous theorem that also records the extracted interval as a
+subinterval of the original ambient interval `(a,b)`. -/
+theorem exists_point_with_infinite_dropRightIntervalStartSet_of_infinite_locPatternPP_with_subset
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v x : ℝ, u < v ∧ Set.Ioo u v ⊆ Set.Ioo a b ∧
+      x ∈ Set.Ioo u v ∧ locPattern_pp f u v x ∧
+      (dropRightIntervalStartSet f u v x).Infinite := by
+  rcases exists_Ioo_subset_locPatternPP_and_rightDropInterior_nonempty_of_infinite_locPatternPP_with_subset
+      (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hsub, hpat, hdrop⟩
+  let x : ℝ := (u + v) / 2
+  have hx : x ∈ Set.Ioo u v := by
+    dsimp [x]
+    constructor <;> linarith
+  refine ⟨u, v, x, huv, hsub, hx, hpat x hx, ?_⟩
+  exact dropRightIntervalStartSet_infinite_of_nonempty_dropRightInteriorSet (hdrop x hx)
+
+/-- Any left endpoint of an open interval contained in `dropRightSet` lies weakly to the right of
+`x`. -/
+theorem x_le_of_mem_dropRightIntervalStartSet {f : ℝ → ℝ} {a b x u : ℝ}
+    (hu : u ∈ dropRightIntervalStartSet f a b x) :
+    x ≤ u := by
+  rcases hu with ⟨v, huv, hsub⟩
+  by_contra hxu
+  let w : ℝ := min x v
+  have huw : u < w := by
+    dsimp [w]
+    exact lt_min (lt_of_not_ge hxu) huv
+  rcases exists_between huw with ⟨t, hut, htw⟩
+  have htv : t < v := lt_of_lt_of_le htw (min_le_right _ _)
+  have htDrop : t ∈ dropRightSet f a b x := hsub ⟨hut, htv⟩
+  have htx : t ≤ x := le_trans htw.le (min_le_left _ _)
+  exact (not_le_of_gt htDrop.2.1) htx
+
+/-- Any left endpoint of an open interval contained in `dropRightSet` already lies weakly to the
+right of `sSup (rightAboveSet f a b x)`. -/
+theorem csSup_rightAboveSet_le_of_mem_dropRightIntervalStartSet
+    {f : ℝ → ℝ} {a b x u : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hu : u ∈ dropRightIntervalStartSet f a b x) :
+    sSup (rightAboveSet f a b x) ≤ u := by
+  rcases hu with ⟨v, huv, hsub⟩
+  have hx : x ∈ Set.Ioo a b := mem_Ioo_of_locPattern hpat
+  have hxu : x ≤ u := x_le_of_mem_dropRightIntervalStartSet ⟨v, huv, hsub⟩
+  have hDnonempty : (rightAboveSet f a b x).Nonempty :=
+    rightAboveSet_nonempty_of_locPattern_pp hpat
+  have hDbdd : BddAbove (rightAboveSet f a b x) := ⟨b, by
+    intro t ht
+    exact ht.1.2.le⟩
+  have hsSup_le_b : sSup (rightAboveSet f a b x) ≤ b := by
+    exact (csSup_le_iff hDbdd hDnonempty).2 (fun t ht => ht.1.2.le)
+  by_contra hlt
+  have huw : u < min v (sSup (rightAboveSet f a b x)) := by
+    exact lt_min huv (lt_of_not_ge hlt)
+  rcases exists_between huw with ⟨t, hut, htw⟩
+  have htv : t < v := lt_of_lt_of_le htw (min_le_left _ _)
+  have hts : t < sSup (rightAboveSet f a b x) := lt_of_lt_of_le htw (min_le_right _ _)
+  have htDrop : t ∈ dropRightSet f a b x := hsub ⟨hut, htv⟩
+  have hxt : x < t := lt_of_le_of_lt hxu hut
+  have htD : t ∈ rightAboveSet f a b x := by
+    obtain ⟨s, hsD, htss⟩ : ∃ s ∈ rightAboveSet f a b x, t < s := by
+      exact (lt_csSup_iff hDbdd hDnonempty).1 hts
+    have htI : t ∈ Set.Ioo a b := by
+      refine ⟨lt_trans hx.1 hxt, lt_of_lt_of_le hts hsSup_le_b⟩
+    refine ⟨htI, hxt, ?_⟩
+    intro z hz
+    exact hsD.2.2 z ⟨hz.1, le_trans hz.2 htss.le⟩
+  exact (not_lt_of_ge htDrop.2.2.le) (htD.2.2 t ⟨htD.2.1, le_rfl⟩)
+
+/-- Every point of `dropRightInteriorSet` yields a left endpoint of a drop interval lying weakly
+to the right of `sSup (rightAboveSet f a b x)`. -/
+theorem exists_dropRightIntervalStartSet_ge_csSup_of_mem_dropRightInteriorSet
+    {f : ℝ → ℝ} {a b x z : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hz : z ∈ dropRightInteriorSet f a b x) :
+    ∃ u, u ∈ dropRightIntervalStartSet f a b x ∧
+      sSup (rightAboveSet f a b x) ≤ u ∧ u < z := by
+  rcases exists_mem_dropRightIntervalStartSet_of_mem_dropRightInteriorSet hz with
+    ⟨u, hu, huz⟩
+  exact ⟨u, hu, csSup_rightAboveSet_le_of_mem_dropRightIntervalStartSet hpat hu, huz⟩
+
+/-- Every point of `dropRightInteriorSet` carries a whole interval of left endpoints lying to the
+right of `sSup (rightAboveSet f a b x)`. -/
+theorem exists_Ioo_subset_dropRightIntervalStartSet_ge_csSup_of_mem_dropRightInteriorSet
+    {f : ℝ → ℝ} {a b x z : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hz : z ∈ dropRightInteriorSet f a b x) :
+    ∃ u : ℝ, u < z ∧ Set.Ioo u z ⊆ dropRightIntervalStartSet f a b x ∧
+      ∀ t ∈ Set.Ioo u z, sSup (rightAboveSet f a b x) ≤ t := by
+  rcases exists_Ioo_subset_dropRightIntervalStartSet_of_mem_dropRightInteriorSet hz with
+    ⟨u, huz, hsub⟩
+  refine ⟨u, huz, hsub, ?_⟩
+  intro t ht
+  exact csSup_rightAboveSet_le_of_mem_dropRightIntervalStartSet hpat (hsub ht)
+
 /-- `rightAboveSet` is downward closed above `x`. -/
 theorem mem_rightAboveSet_of_lt_of_mem {f : ℝ → ℝ} {a b x y t : ℝ}
     (hyI : y ∈ Set.Ioo a b) (hxy : x < y) (hyt : y < t) (ht : t ∈ rightAboveSet f a b x) :
@@ -3282,6 +4729,58 @@ theorem crossPattern_pm_of_locPattern_pp_of_Ioo_subset_dropRightSet_and_csSup_eq
       linarith [hwu, hεle₂, huε₂v]
     exact (hdrop ⟨huw, hwv⟩).2.2
 
+/-- A left endpoint in `dropRightIntervalStartSet` gives `Ψ+,−` as soon as it matches
+`sSup (rightAboveSet f a b x)`. -/
+theorem crossPattern_pm_of_locPattern_pp_of_mem_dropRightIntervalStartSet_and_csSup_eq
+    {f : ℝ → ℝ} {a b x u : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hu : u ∈ dropRightIntervalStartSet f a b x)
+    (hsSup : sSup (rightAboveSet f a b x) = u) :
+    crossPattern_pm f a b u := by
+  rcases hu with ⟨v, huv, hsub⟩
+  exact crossPattern_pm_of_locPattern_pp_of_Ioo_subset_dropRightSet_and_csSup_eq_left
+    hpat huv hsub hsSup
+
+/-- To get `Ψ+,−` from a right-drop startpoint, it is enough to prove the reverse inequality
+`u ≤ sSup (rightAboveSet f a b x)`, since the opposite inequality always holds for startpoints. -/
+theorem crossPattern_pm_of_locPattern_pp_of_mem_dropRightIntervalStartSet_of_le_csSup
+    {f : ℝ → ℝ} {a b x u : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hu : u ∈ dropRightIntervalStartSet f a b x)
+    (hus : u ≤ sSup (rightAboveSet f a b x)) :
+    crossPattern_pm f a b u := by
+  have hsSup : sSup (rightAboveSet f a b x) = u := by
+    exact le_antisymm (csSup_rightAboveSet_le_of_mem_dropRightIntervalStartSet hpat hu) hus
+  exact crossPattern_pm_of_locPattern_pp_of_mem_dropRightIntervalStartSet_and_csSup_eq
+    hpat hu hsSup
+
+/-- An interval of right-drop startpoints cannot have its left edge strictly below
+`sSup (rightAboveSet f a b x)`: every such startpoint is already at least this supremum. -/
+theorem not_Ioo_subset_dropRightIntervalStartSet_of_lt_csSup
+    {f : ℝ → ℝ} {a b x u z : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (huz : u < z)
+    (hsub : Set.Ioo u z ⊆ dropRightIntervalStartSet f a b x)
+    (hus : u < sSup (rightAboveSet f a b x)) :
+    False := by
+  let t₀ : ℝ := (u + z) / 2
+  have ht₀ : t₀ ∈ Set.Ioo u z := by
+    dsimp [t₀]
+    constructor <;> linarith
+  have hsz : sSup (rightAboveSet f a b x) < z := by
+    have hst : sSup (rightAboveSet f a b x) ≤ t₀ :=
+      csSup_rightAboveSet_le_of_mem_dropRightIntervalStartSet hpat (hsub ht₀)
+    dsimp [t₀] at hst
+    linarith
+  let t₁ : ℝ := (u + sSup (rightAboveSet f a b x)) / 2
+  have ht₁ : t₁ ∈ Set.Ioo u z := by
+    dsimp [t₁]
+    constructor <;> linarith
+  have hs_le_t₁ : sSup (rightAboveSet f a b x) ≤ t₁ :=
+    csSup_rightAboveSet_le_of_mem_dropRightIntervalStartSet hpat (hsub ht₁)
+  dsimp [t₁] at hs_le_t₁
+  linarith
+
 /-- `Φ+,+` at `x` gives a final interval of points to the left of `x` that lie in
 `leftAboveSet f a b x`. -/
 theorem exists_Ioo_subset_leftAboveSet_of_locPattern_pp {f : ℝ → ℝ} {a b x : ℝ}
@@ -3314,6 +4813,261 @@ theorem leftAboveSet_nonempty_of_locPattern_pp {f : ℝ → ℝ} {a b x : ℝ}
   rcases exists_between hux with ⟨t, ht⟩
   exact ⟨t, hsub ht⟩
 
+/-- Right endpoints of open intervals contained in `dropLeftSet f a b x`. -/
+def dropLeftIntervalEndSet (f : ℝ → ℝ) (a b x : ℝ) : Set ℝ :=
+  {v : ℝ | ∃ u : ℝ, u < v ∧ Set.Ioo u v ⊆ dropLeftSet f a b x}
+
+@[simp] theorem mem_dropLeftIntervalEndSet {f : ℝ → ℝ} {a b x v : ℝ} :
+    v ∈ dropLeftIntervalEndSet f a b x ↔
+      ∃ u : ℝ, u < v ∧ Set.Ioo u v ⊆ dropLeftSet f a b x := Iff.rfl
+
+/-- Raw triples `(u,v,t)` with `u < t < v` and `t ∉ dropLeftSet f a b x`. -/
+def badDropLeftIntervalTripleSet (f : ℝ → ℝ) (a b x : ℝ) : Set (Rn 3) :=
+  let Lt : Set (Rn 2) := encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}
+  let LtUT : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 2 1 Lt (Set.univ : Set (Rn 1)))
+  let LtTV : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 1 2 (Set.univ : Set (Rn 1)) Lt)
+  let Tbad : Set (Rn 3) :=
+    rawProdSet 2 1 (Set.univ : Set (Rn 2)) (encodeSet ℝ (dropLeftSet f a b x)ᶜ)
+  LtUT ∩ LtTV ∩ Tbad
+
+/-- The bad-left-interval triple set is definable. -/
+theorem definable_badDropLeftIntervalTripleSet {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (badDropLeftIntervalTripleSet f a b x) := by
+  let Lt : Set (Rn 2) := encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}
+  let LtUT : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 2 1 Lt (Set.univ : Set (Rn 1)))
+  let LtTV : Set (Rn 3) := reindexSet swapFin3Tail (rawProdSet 1 2 (Set.univ : Set (Rn 1)) Lt)
+  let Tbad : Set (Rn 3) :=
+    rawProdSet 2 1 (Set.univ : Set (Rn 2)) (encodeSet ℝ (dropLeftSet f a b x)ᶜ)
+  have hLt : S.Definable Lt := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hLtUT : S.Definable LtUT := by
+    dsimp [LtUT]
+    exact S.definableReindex swapFin3Tail (S.definable_prod hLt S.definable_univ)
+  have hLtTV : S.Definable LtTV := by
+    dsimp [LtTV]
+    exact S.definableReindex swapFin3Tail (S.definable_prod S.definable_univ hLt)
+  have hTbad : S.Definable Tbad := by
+    dsimp [Tbad]
+    exact S.definable_prod S.definable_univ <|
+      by simpa [DefinableSetOf] using
+        S.definable_compl (definable_dropLeftSet (S := S) (f := f) (a := a) (b := b) (x := x) hf)
+  dsimp [badDropLeftIntervalTripleSet, Lt, LtUT, LtTV, Tbad]
+  exact S.definable_inter (S.definable_inter hLtUT hLtTV) hTbad
+
+@[simp] theorem fin_append_triple_mem_badDropLeftIntervalTripleSet
+    {f : ℝ → ℝ} {a b x : ℝ} {u v t : Rn 1} :
+    Fin.append (Fin.append u v) t ∈ badDropLeftIntervalTripleSet f a b x ↔
+      rn1ToScalar u < rn1ToScalar t ∧
+      rn1ToScalar t < rn1ToScalar v ∧
+      rn1ToScalar t ∉ dropLeftSet f a b x := by
+  dsimp [badDropLeftIntervalTripleSet]
+  rw [mem_inter_iff, mem_inter_iff]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, mem_rawProdSet, splitAtEquiv_fin_append,
+    fin_append_mem_ltPairSet]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, fin_append_assoc_rn1, mem_rawProdSet,
+    splitAtEquiv_fin_append, fin_append_mem_ltPairSet]
+  rw [mem_rawProdSet, splitAtEquiv_fin_append, mem_encodeSet_real, mem_compl_iff]
+  simp [and_assoc, and_comm]
+
+/-- Raw pairs `(u,v)` for which some interior point of `(u,v)` lies outside `dropLeftSet`. -/
+def badDropLeftIntervalPairSet (f : ℝ → ℝ) (a b x : ℝ) : Set (Rn 2) :=
+  prefixProjection 2 1 (badDropLeftIntervalTripleSet f a b x)
+
+/-- The bad-left-interval pair set is definable. -/
+theorem definable_badDropLeftIntervalPairSet {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (badDropLeftIntervalPairSet f a b x) := by
+  exact S.definable_projection
+    (definable_badDropLeftIntervalTripleSet (S := S) (f := f) (a := a) (b := b) (x := x) hf)
+
+@[simp] theorem fin_append_mem_badDropLeftIntervalPairSet
+    {f : ℝ → ℝ} {a b x : ℝ} {u v : Rn 1} :
+    Fin.append u v ∈ badDropLeftIntervalPairSet f a b x ↔
+      ∃ t : ℝ, rn1ToScalar u < t ∧ t < rn1ToScalar v ∧ t ∉ dropLeftSet f a b x := by
+  constructor
+  · intro huv
+    rcases huv with ⟨t, ht⟩
+    rcases (fin_append_triple_mem_badDropLeftIntervalTripleSet
+      (u := u) (v := v) (t := t)).mp ht with ⟨hut, htv, htbad⟩
+    exact ⟨rn1ToScalar t, hut, htv, by simpa using htbad⟩
+  · rintro ⟨t, hut, htv, htbad⟩
+    refine ⟨scalarToRn1 t, ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_triple_mem_badDropLeftIntervalTripleSet
+        (u := u) (v := v) (t := scalarToRn1 t)).2
+        ⟨hut, htv, by simpa [rn1ToScalar_scalarToRn1] using htbad⟩
+
+/-- Raw pairs `(u,v)` with `u < v` and `Ioo u v ⊆ dropLeftSet f a b x`. -/
+def dropLeftIntervalPairSet (f : ℝ → ℝ) (a b x : ℝ) : Set (Rn 2) :=
+  encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2} ∩ (badDropLeftIntervalPairSet f a b x)ᶜ
+
+/-- The left-interval pair set is definable. -/
+theorem definable_dropLeftIntervalPairSet {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    S.Definable (dropLeftIntervalPairSet f a b x) := by
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hBad : S.Definable (badDropLeftIntervalPairSet f a b x) :=
+    definable_badDropLeftIntervalPairSet (S := S) (f := f) (a := a) (b := b) (x := x) hf
+  dsimp [dropLeftIntervalPairSet]
+  exact S.definable_inter hLt (S.definable_compl hBad)
+
+@[simp] theorem fin_append_mem_dropLeftIntervalPairSet
+    {f : ℝ → ℝ} {a b x : ℝ} {u v : Rn 1} :
+    Fin.append u v ∈ dropLeftIntervalPairSet f a b x ↔
+      rn1ToScalar u < rn1ToScalar v ∧
+      Set.Ioo (rn1ToScalar u) (rn1ToScalar v) ⊆ dropLeftSet f a b x := by
+  rw [dropLeftIntervalPairSet, mem_inter_iff, fin_append_mem_ltPairSet, mem_compl_iff,
+    fin_append_mem_badDropLeftIntervalPairSet]
+  constructor
+  · rintro ⟨huv, hbad⟩
+    refine ⟨huv, ?_⟩
+    intro t ht
+    by_contra htbad
+    exact hbad ⟨t, ht.1, ht.2, htbad⟩
+  · rintro ⟨huv, hsub⟩
+    refine ⟨huv, ?_⟩
+    rintro ⟨t, hut, htv, htbad⟩
+    exact htbad (hsub ⟨hut, htv⟩)
+
+/-- The endpoint set is definable after swapping the good interval pairs and projecting the first
+coordinate. -/
+theorem definable_dropLeftIntervalEndSet {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f) :
+    DefinableSetOf S.Definable (dropLeftIntervalEndSet f a b x) := by
+  let P : Set (Rn 2) := dropLeftIntervalPairSet f a b x
+  let Pswap : Set (Rn 2) := reindexSet swapFin2 P
+  have hPair : S.Definable P :=
+    definable_dropLeftIntervalPairSet (S := S) (f := f) (a := a) (b := b) (x := x) hf
+  have hSwap : S.Definable Pswap := by
+    dsimp [Pswap]
+    exact S.definableReindex swapFin2 hPair
+  have hProj : S.Definable (prefixProjection 1 1 Pswap) :=
+    S.definable_projection hSwap
+  have hEq : prefixProjection 1 1 Pswap = encodeSet ℝ (dropLeftIntervalEndSet f a b x) := by
+    ext y
+    constructor
+    · intro hy
+      rcases hy with ⟨u, hu⟩
+      have hu' : Fin.append u y ∈ P := by
+        simpa [Pswap, reindexSet, reindexRn_swapFin2_fin_append] using hu
+      have hu'' := (fin_append_mem_dropLeftIntervalPairSet (u := u) (v := y)).mp hu'
+      have hy' : rn1ToScalar y ∈ dropLeftIntervalEndSet f a b x := by
+        exact ⟨rn1ToScalar u, hu''.1, hu''.2⟩
+      simpa [mem_encodeSet_real] using hy'
+    · intro hy
+      have hy' : rn1ToScalar y ∈ dropLeftIntervalEndSet f a b x := by
+        simpa [mem_encodeSet_real] using hy
+      rcases hy' with ⟨u, huy, hsub⟩
+      have huPair : Fin.append (scalarToRn1 u) y ∈ P := by
+        simpa [P, rn1ToScalar_scalarToRn1] using
+          (fin_append_mem_dropLeftIntervalPairSet (u := scalarToRn1 u) (v := y)).2 ⟨huy, hsub⟩
+      refine ⟨scalarToRn1 u, ?_⟩
+      simpa [Pswap, reindexSet, reindexRn_swapFin2_fin_append] using huPair
+  simpa [DefinableSetOf, hEq] using hProj
+
+/-- If the endpoint set of good left-drop intervals is infinite, o-minimality shrinks it to a
+nontrivial open interval. -/
+theorem exists_Ioo_subset_dropLeftIntervalEndSet_of_infinite {S : OMinStructure}
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : (dropLeftIntervalEndSet f a b x).Infinite) :
+    ∃ u v : ℝ, u < v ∧ Set.Ioo u v ⊆ dropLeftIntervalEndSet f a b x :=
+  definable_infinite_subset_real_contains_Ioo (S := S)
+    (definable_dropLeftIntervalEndSet (S := S) (f := f) (a := a) (b := b) (x := x) hf) hInf
+
+/-- Every point of `dropLeftInteriorSet` yields a right endpoint of an interval contained in
+`dropLeftSet`. -/
+theorem exists_mem_dropLeftIntervalEndSet_of_mem_dropLeftInteriorSet
+    {f : ℝ → ℝ} {a b x z : ℝ}
+    (hz : z ∈ dropLeftInteriorSet f a b x) :
+    ∃ v, v ∈ dropLeftIntervalEndSet f a b x ∧ z < v := by
+  rcases exists_Ioo_subset_dropLeftSet_right_of_mem_dropLeftInteriorSet hz with ⟨v, hzv, hsub⟩
+  exact ⟨v, ⟨z, hzv, hsub⟩, hzv⟩
+
+/-- Every point of `dropLeftInteriorSet` carries a whole interval of right endpoints of drop
+intervals. -/
+theorem exists_Ioo_subset_dropLeftIntervalEndSet_of_mem_dropLeftInteriorSet
+    {f : ℝ → ℝ} {a b x z : ℝ}
+    (hz : z ∈ dropLeftInteriorSet f a b x) :
+    ∃ v : ℝ, z < v ∧ Set.Ioo z v ⊆ dropLeftIntervalEndSet f a b x := by
+  rcases exists_Ioo_subset_dropLeftSet_right_of_mem_dropLeftInteriorSet hz with ⟨v, hzv, hsub⟩
+  refine ⟨v, hzv, ?_⟩
+  intro t ht
+  refine ⟨z, ht.1, ?_⟩
+  intro s hs
+  exact hsub ⟨hs.1, lt_trans hs.2 ht.2⟩
+
+/-- A nonempty witness-based interior of the leftward drop set already forces infinitely many
+valid right endpoints of drop intervals. -/
+theorem dropLeftIntervalEndSet_infinite_of_nonempty_dropLeftInteriorSet
+    {f : ℝ → ℝ} {a b x : ℝ}
+    (hz : (dropLeftInteriorSet f a b x).Nonempty) :
+    (dropLeftIntervalEndSet f a b x).Infinite := by
+  rcases hz with ⟨z, hz⟩
+  rcases exists_Ioo_subset_dropLeftIntervalEndSet_of_mem_dropLeftInteriorSet hz with
+    ⟨v, hzv, hsub⟩
+  exact (Set.Ioo_infinite hzv).mono hsub
+
+/-- An infinite family of `Φ+,+` points contains a smaller interval and a base point whose
+left-drop interval-end set is infinite. -/
+theorem exists_point_with_infinite_dropLeftIntervalEndSet_of_infinite_locPatternPP
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v x : ℝ, u < v ∧ x ∈ Set.Ioo u v ∧ locPattern_pp f u v x ∧
+      (dropLeftIntervalEndSet f u v x).Infinite := by
+  rcases exists_Ioo_subset_locPatternPP_and_leftDropInterior_nonempty_of_infinite_locPatternPP
+      (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hpat, hdrop⟩
+  let x : ℝ := (u + v) / 2
+  have hx : x ∈ Set.Ioo u v := by
+    dsimp [x]
+    constructor <;> linarith
+  refine ⟨u, v, x, huv, hx, hpat x hx, ?_⟩
+  exact dropLeftIntervalEndSet_infinite_of_nonempty_dropLeftInteriorSet (hdrop x hx)
+
+/-- A strengthened version of the previous theorem that also records the extracted interval as a
+subinterval of the original ambient interval `(a,b)`. -/
+theorem exists_point_with_infinite_dropLeftIntervalEndSet_of_infinite_locPatternPP_with_subset
+    {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
+    (hf : DefinableMapOf S.Definable (Set.Ioo a b) f)
+    (hInf : {x : ℝ | locPattern_pp f a b x}.Infinite) :
+    ∃ u v x : ℝ, u < v ∧ Set.Ioo u v ⊆ Set.Ioo a b ∧
+      x ∈ Set.Ioo u v ∧ locPattern_pp f u v x ∧
+      (dropLeftIntervalEndSet f u v x).Infinite := by
+  rcases exists_Ioo_subset_locPatternPP_and_leftDropInterior_nonempty_of_infinite_locPatternPP_with_subset
+      (S := S) (f := f) (a := a) (b := b) hf hInf with
+    ⟨u, v, huv, hsub, hpat, hdrop⟩
+  let x : ℝ := (u + v) / 2
+  have hx : x ∈ Set.Ioo u v := by
+    dsimp [x]
+    constructor <;> linarith
+  refine ⟨u, v, x, huv, hsub, hx, hpat x hx, ?_⟩
+  exact dropLeftIntervalEndSet_infinite_of_nonempty_dropLeftInteriorSet (hdrop x hx)
+
+/-- Any right endpoint of an open interval contained in `dropLeftSet` lies weakly to the left of
+`x`. -/
+theorem mem_dropLeftIntervalEndSet_le_x {f : ℝ → ℝ} {a b x v : ℝ}
+    (hv : v ∈ dropLeftIntervalEndSet f a b x) :
+    v ≤ x := by
+  rcases hv with ⟨u, huv, hsub⟩
+  by_contra hxv
+  let w : ℝ := max u x
+  have hwv : w < v := by
+    dsimp [w]
+    exact max_lt_iff.mpr ⟨huv, lt_of_not_ge hxv⟩
+  rcases exists_between hwv with ⟨t, hwt, htv⟩
+  have hut : u < t := lt_of_le_of_lt (le_max_left _ _) hwt
+  have htDrop : t ∈ dropLeftSet f a b x := hsub ⟨hut, htv⟩
+  have hxt : x ≤ t := le_trans (le_max_right _ _) hwt.le
+  exact (not_le_of_gt htDrop.2.1) hxt
+
 /-- `leftAboveSet` is upward closed below `x`. -/
 theorem mem_leftAboveSet_of_mem_of_lt {f : ℝ → ℝ} {a b x y t : ℝ}
     (hyI : y ∈ Set.Ioo a b) (hty : t < y) (hyx : y < x) (ht : t ∈ leftAboveSet f a b x) :
@@ -3338,6 +5092,62 @@ theorem mem_leftAboveSet_of_csInf_lt {f : ℝ → ℝ} {a b x t : ℝ}
   have htI : t ∈ Set.Ioo a b := by
     refine ⟨lt_of_le_of_lt ha_le hInf, lt_trans htx hx.2⟩
   exact mem_leftAboveSet_of_mem_of_lt htI hut htx huD
+
+/-- Any right endpoint of an open interval contained in `dropLeftSet` already lies weakly to the
+left of `sInf (leftAboveSet f a b x)`. -/
+theorem mem_dropLeftIntervalEndSet_le_csInf_leftAboveSet
+    {f : ℝ → ℝ} {a b x v : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hv : v ∈ dropLeftIntervalEndSet f a b x) :
+    v ≤ sInf (leftAboveSet f a b x) := by
+  rcases hv with ⟨u, huv, hsub⟩
+  have hx : x ∈ Set.Ioo a b := mem_Ioo_of_locPattern hpat
+  have hvx : v ≤ x := mem_dropLeftIntervalEndSet_le_x ⟨u, huv, hsub⟩
+  have hDnonempty : (leftAboveSet f a b x).Nonempty :=
+    leftAboveSet_nonempty_of_locPattern_pp hpat
+  have hDbdd : BddBelow (leftAboveSet f a b x) := ⟨a, by
+    intro t ht
+    exact ht.1.1.le⟩
+  by_contra hlt
+  let w : ℝ := max u (sInf (leftAboveSet f a b x))
+  have hwv : w < v := by
+    dsimp [w]
+    exact max_lt_iff.mpr ⟨huv, lt_of_not_ge hlt⟩
+  rcases exists_between hwv with ⟨t, hwt, htv⟩
+  have hut : u < t := lt_of_le_of_lt (le_max_left _ _) hwt
+  have htDrop : t ∈ dropLeftSet f a b x := hsub ⟨hut, htv⟩
+  have hsInf_t : sInf (leftAboveSet f a b x) < t :=
+    lt_of_le_of_lt (le_max_right _ _) hwt
+  have htx : t < x := lt_of_lt_of_le htv hvx
+  have htD : t ∈ leftAboveSet f a b x :=
+    mem_leftAboveSet_of_csInf_lt hx hDnonempty hDbdd hsInf_t htx
+  exact (not_lt_of_ge htDrop.2.2.le) (htD.2.2 t ⟨le_rfl, htD.2.1⟩)
+
+/-- Every point of `dropLeftInteriorSet` yields a right endpoint of a drop interval lying weakly
+to the left of `sInf (leftAboveSet f a b x)`. -/
+theorem exists_dropLeftIntervalEndSet_le_csInf_of_mem_dropLeftInteriorSet
+    {f : ℝ → ℝ} {a b x z : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hz : z ∈ dropLeftInteriorSet f a b x) :
+    ∃ v, v ∈ dropLeftIntervalEndSet f a b x ∧
+      z < v ∧ v ≤ sInf (leftAboveSet f a b x) := by
+  rcases exists_mem_dropLeftIntervalEndSet_of_mem_dropLeftInteriorSet hz with
+    ⟨v, hv, hzv⟩
+  exact ⟨v, hv, hzv, mem_dropLeftIntervalEndSet_le_csInf_leftAboveSet hpat hv⟩
+
+/-- Every point of `dropLeftInteriorSet` carries a whole interval of right endpoints lying to the
+left of `sInf (leftAboveSet f a b x)`. -/
+theorem exists_Ioo_subset_dropLeftIntervalEndSet_le_csInf_of_mem_dropLeftInteriorSet
+    {f : ℝ → ℝ} {a b x z : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hz : z ∈ dropLeftInteriorSet f a b x) :
+    ∃ v : ℝ, z < v ∧ Set.Ioo z v ⊆ dropLeftIntervalEndSet f a b x ∧
+      ∀ t ∈ Set.Ioo z v, t ≤ sInf (leftAboveSet f a b x) := by
+  rcases exists_Ioo_subset_dropLeftIntervalEndSet_of_mem_dropLeftInteriorSet hz with
+    ⟨v, hzv, hsub⟩
+  refine ⟨v, hzv, hsub, ?_⟩
+  intro t ht
+  exact mem_dropLeftIntervalEndSet_le_csInf_leftAboveSet hpat (hsub ht)
 
 /-- Any point of the leftward drop set is a lower bound for the left-above set, so the infimum of
 the latter lies to its right. -/
@@ -3514,6 +5324,49 @@ theorem crossPattern_mp_of_locPattern_pp_of_Ioo_subset_dropLeftSet_and_csInf_eq_
       · exact hvw
       · linarith [hwv, hεle₁]
     exact hright₁ w hwInt.1 hwInt.2
+
+/-- A right endpoint in `dropLeftIntervalEndSet` gives `Ψ−,+` as soon as it matches
+`sInf (leftAboveSet f a b x)`. -/
+theorem crossPattern_mp_of_locPattern_pp_of_mem_dropLeftIntervalEndSet_and_csInf_eq
+    {f : ℝ → ℝ} {a b x v : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hv : v ∈ dropLeftIntervalEndSet f a b x)
+    (hsInf : sInf (leftAboveSet f a b x) = v) :
+    crossPattern_mp f a b v := by
+  rcases hv with ⟨u, huv, hsub⟩
+  exact crossPattern_mp_of_locPattern_pp_of_Ioo_subset_dropLeftSet_and_csInf_eq_right
+    hpat huv hsub hsInf
+
+/-- To get `Ψ−,+` from a left-drop endpoint, it is enough to prove the reverse inequality
+`sInf (leftAboveSet f a b x) ≤ v`, since the forward inequality always holds for endpoints. -/
+theorem crossPattern_mp_of_locPattern_pp_of_mem_dropLeftIntervalEndSet_of_csInf_le
+    {f : ℝ → ℝ} {a b x v : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hv : v ∈ dropLeftIntervalEndSet f a b x)
+    (hsv : sInf (leftAboveSet f a b x) ≤ v) :
+    crossPattern_mp f a b v := by
+  have hsInf : sInf (leftAboveSet f a b x) = v := by
+    exact le_antisymm hsv (mem_dropLeftIntervalEndSet_le_csInf_leftAboveSet hpat hv)
+  exact crossPattern_mp_of_locPattern_pp_of_mem_dropLeftIntervalEndSet_and_csInf_eq
+    hpat hv hsInf
+
+/-- An interval of left-drop endpoints cannot extend strictly across
+`sInf (leftAboveSet f a b x)`: every such endpoint is at most this infimum. -/
+theorem not_Ioo_subset_dropLeftIntervalEndSet_of_csInf_lt
+    {f : ℝ → ℝ} {a b x z v : ℝ}
+    (hpat : locPattern_pp f a b x)
+    (hsub : Set.Ioo z v ⊆ dropLeftIntervalEndSet f a b x)
+    (hsz : z < sInf (leftAboveSet f a b x))
+    (hsv : sInf (leftAboveSet f a b x) < v) :
+    False := by
+  let t : ℝ := (sInf (leftAboveSet f a b x) + v) / 2
+  have ht : t ∈ Set.Ioo z v := by
+    dsimp [t]
+    constructor <;> linarith
+  have ht_le : t ≤ sInf (leftAboveSet f a b x) :=
+    mem_dropLeftIntervalEndSet_le_csInf_leftAboveSet hpat (hsub ht)
+  dsimp [t] at ht_le
+  linarith
 
 /-- If `Φ−,+` holds at every point of an interval, then the function is strictly increasing there. -/
 theorem strictMonoOn_of_locPattern_mp {f : ℝ → ℝ} {a b : ℝ}
