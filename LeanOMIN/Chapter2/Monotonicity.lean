@@ -1,11 +1,14 @@
-import LeanOMIN.Ominimal
+import LeanOMIN.Ominimal.Core
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Real.Basic
 import Mathlib.Order.Interval.Set.Infinite
+import Mathlib.Topology.Algebra.Ring.Real
+import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Order.MonotoneContinuity
-import Mathlib.Tactic
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 
 open Set
 
@@ -128,6 +131,350 @@ theorem definable_pairFiberRel {S : OMinStructure} {f : ℝ → ℝ} {a b : ℝ}
     Fin.append (Fin.append u v) w = Fin.append u (Fin.append v w) := by
   funext i
   fin_cases i <;> rfl
+
+/-! ### Definable interiors and frontiers in one real variable -/
+
+/-- Raw triples `(u,v,t)` with `u < t < v` and `t ∉ A`.  Projecting away `t` detects
+intervals which are not contained in `A`. -/
+def badInteriorIntervalTripleSet (A : Set ℝ) : Set (Rn 3) :=
+  let Lt : Set (Rn 2) := encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}
+  let LtUT : Set (Rn 3) :=
+    reindexSet swapFin3Tail (rawProdSet 2 1 Lt (Set.univ : Set (Rn 1)))
+  let LtTV : Set (Rn 3) :=
+    reindexSet swapFin3Tail (rawProdSet 1 2 (Set.univ : Set (Rn 1)) Lt)
+  let Tbad : Set (Rn 3) :=
+    rawProdSet 2 1 (Set.univ : Set (Rn 2)) (encodeSet ℝ Aᶜ)
+  LtUT ∩ LtTV ∩ Tbad
+
+/-- The raw bad-interval triple set is definable whenever `A` is definable. -/
+theorem definable_badInteriorIntervalTripleSet {S : OMinStructure} {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    S.Definable (badInteriorIntervalTripleSet A) := by
+  let Lt : Set (Rn 2) := encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}
+  let LtUT : Set (Rn 3) :=
+    reindexSet swapFin3Tail (rawProdSet 2 1 Lt (Set.univ : Set (Rn 1)))
+  let LtTV : Set (Rn 3) :=
+    reindexSet swapFin3Tail (rawProdSet 1 2 (Set.univ : Set (Rn 1)) Lt)
+  let Tbad : Set (Rn 3) :=
+    rawProdSet 2 1 (Set.univ : Set (Rn 2)) (encodeSet ℝ Aᶜ)
+  have hLt : S.Definable Lt := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hLtUT : S.Definable LtUT := by
+    dsimp [LtUT]
+    exact S.definableReindex swapFin3Tail (S.definable_prod hLt S.definable_univ)
+  have hLtTV : S.Definable LtTV := by
+    dsimp [LtTV]
+    exact S.definableReindex swapFin3Tail (S.definable_prod S.definable_univ hLt)
+  have hTbad : S.Definable Tbad := by
+    dsimp [Tbad]
+    exact S.definable_prod S.definable_univ <|
+      by simpa [DefinableSetOf] using
+        S.definable_compl (show S.Definable (encodeSet ℝ A) from hA)
+  dsimp [badInteriorIntervalTripleSet, Lt, LtUT, LtTV, Tbad]
+  exact S.definable_inter (S.definable_inter hLtUT hLtTV) hTbad
+
+@[simp] theorem fin_append_triple_mem_badInteriorIntervalTripleSet
+    {A : Set ℝ} {u v t : Rn 1} :
+    Fin.append (Fin.append u v) t ∈ badInteriorIntervalTripleSet A ↔
+      rn1ToScalar u < rn1ToScalar t ∧
+      rn1ToScalar t < rn1ToScalar v ∧
+      rn1ToScalar t ∉ A := by
+  dsimp [badInteriorIntervalTripleSet]
+  rw [mem_inter_iff, mem_inter_iff]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, mem_rawProdSet,
+    splitAtEquiv_fin_append, fin_append_mem_ltPairSet]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, fin_append_assoc_rn1,
+    mem_rawProdSet, splitAtEquiv_fin_append, fin_append_mem_ltPairSet]
+  rw [mem_rawProdSet, splitAtEquiv_fin_append, mem_encodeSet_real, mem_compl_iff]
+  simp [and_assoc, and_comm]
+
+/-- Raw pairs `(u,v)` for which some point of `(u,v)` lies outside `A`. -/
+def badInteriorIntervalPairSet (A : Set ℝ) : Set (Rn 2) :=
+  prefixProjection 2 1 (badInteriorIntervalTripleSet A)
+
+/-- The raw bad-interval pair set is definable whenever `A` is definable. -/
+theorem definable_badInteriorIntervalPairSet {S : OMinStructure} {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    S.Definable (badInteriorIntervalPairSet A) :=
+  S.definable_projection (definable_badInteriorIntervalTripleSet (S := S) hA)
+
+@[simp] theorem fin_append_mem_badInteriorIntervalPairSet
+    {A : Set ℝ} {u v : Rn 1} :
+    Fin.append u v ∈ badInteriorIntervalPairSet A ↔
+      ∃ t : ℝ, rn1ToScalar u < t ∧ t < rn1ToScalar v ∧ t ∉ A := by
+  constructor
+  · rintro ⟨t, ht⟩
+    rcases (fin_append_triple_mem_badInteriorIntervalTripleSet
+      (u := u) (v := v) (t := t)).mp ht with ⟨hut, htv, htA⟩
+    exact ⟨rn1ToScalar t, hut, htv, by simpa using htA⟩
+  · rintro ⟨t, hut, htv, htA⟩
+    refine ⟨scalarToRn1 t, ?_⟩
+    simpa [rn1ToScalar_scalarToRn1] using
+      (fin_append_triple_mem_badInteriorIntervalTripleSet
+        (u := u) (v := v) (t := scalarToRn1 t)).2
+        ⟨hut, htv, by simpa [rn1ToScalar_scalarToRn1] using htA⟩
+
+/-- Raw pairs `(u,v)` with `u < v` and `(u,v) ⊆ A`. -/
+def interiorIntervalPairSet (A : Set ℝ) : Set (Rn 2) :=
+  encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2} ∩
+    (badInteriorIntervalPairSet A)ᶜ
+
+/-- The raw set of intervals contained in `A` is definable. -/
+theorem definable_interiorIntervalPairSet {S : OMinStructure} {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    S.Definable (interiorIntervalPairSet A) := by
+  have hLt : S.Definable (encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}) := by
+    simpa [DefinableSetOf] using S.definableLt
+  exact S.definable_inter hLt
+    (S.definable_compl (definable_badInteriorIntervalPairSet (S := S) hA))
+
+@[simp] theorem fin_append_mem_interiorIntervalPairSet
+    {A : Set ℝ} {u v : Rn 1} :
+    Fin.append u v ∈ interiorIntervalPairSet A ↔
+      rn1ToScalar u < rn1ToScalar v ∧
+      Set.Ioo (rn1ToScalar u) (rn1ToScalar v) ⊆ A := by
+  rw [interiorIntervalPairSet, mem_inter_iff, fin_append_mem_ltPairSet, mem_compl_iff,
+    fin_append_mem_badInteriorIntervalPairSet]
+  constructor
+  · rintro ⟨huv, hbad⟩
+    refine ⟨huv, ?_⟩
+    intro t ht
+    by_contra htA
+    exact hbad ⟨t, ht.1, ht.2, htA⟩
+  · rintro ⟨huv, hsub⟩
+    refine ⟨huv, ?_⟩
+    rintro ⟨t, hut, htv, htA⟩
+    exact htA (hsub ⟨hut, htv⟩)
+
+/-- Raw triples `(x,u,v)` witnessing `u < x < v` and `(u,v) ⊆ A`. -/
+def interiorWitnessTripleSet (A : Set ℝ) : Set (Rn 3) :=
+  let Lt : Set (Rn 2) := encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}
+  let LtUX : Set (Rn 3) :=
+    rawProdSet 2 1 (reindexSet swapFin2 Lt) (Set.univ : Set (Rn 1))
+  let LtXV : Set (Rn 3) :=
+    reindexSet swapFin3Tail (rawProdSet 2 1 Lt (Set.univ : Set (Rn 1)))
+  let GoodUV : Set (Rn 3) :=
+    rawProdSet 1 2 (Set.univ : Set (Rn 1)) (interiorIntervalPairSet A)
+  LtUX ∩ LtXV ∩ GoodUV
+
+/-- The raw interior-witness triple set is definable. -/
+theorem definable_interiorWitnessTripleSet {S : OMinStructure} {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    S.Definable (interiorWitnessTripleSet A) := by
+  let Lt : Set (Rn 2) := encodeSet (ℝ × ℝ) {p : ℝ × ℝ | p.1 < p.2}
+  let LtUX : Set (Rn 3) :=
+    rawProdSet 2 1 (reindexSet swapFin2 Lt) (Set.univ : Set (Rn 1))
+  let LtXV : Set (Rn 3) :=
+    reindexSet swapFin3Tail (rawProdSet 2 1 Lt (Set.univ : Set (Rn 1)))
+  let GoodUV : Set (Rn 3) :=
+    rawProdSet 1 2 (Set.univ : Set (Rn 1)) (interiorIntervalPairSet A)
+  have hLt : S.Definable Lt := by
+    simpa [DefinableSetOf] using S.definableLt
+  have hLtUX : S.Definable LtUX := by
+    dsimp [LtUX]
+    exact S.definable_prod (S.definableReindex swapFin2 hLt) S.definable_univ
+  have hLtXV : S.Definable LtXV := by
+    dsimp [LtXV]
+    exact S.definableReindex swapFin3Tail (S.definable_prod hLt S.definable_univ)
+  have hGoodUV : S.Definable GoodUV := by
+    dsimp [GoodUV]
+    exact S.definable_prod S.definable_univ
+      (definable_interiorIntervalPairSet (S := S) hA)
+  dsimp [interiorWitnessTripleSet, Lt, LtUX, LtXV, GoodUV]
+  exact S.definable_inter (S.definable_inter hLtUX hLtXV) hGoodUV
+
+@[simp] theorem fin_append_triple_mem_interiorWitnessTripleSet
+    {A : Set ℝ} {x u v : Rn 1} :
+    Fin.append (Fin.append x u) v ∈ interiorWitnessTripleSet A ↔
+      rn1ToScalar u < rn1ToScalar x ∧
+      rn1ToScalar x < rn1ToScalar v ∧
+      rn1ToScalar u < rn1ToScalar v ∧
+      Set.Ioo (rn1ToScalar u) (rn1ToScalar v) ⊆ A := by
+  dsimp [interiorWitnessTripleSet]
+  rw [mem_inter_iff, mem_inter_iff]
+  rw [mem_rawProdSet, splitAtEquiv_fin_append, mem_reindexSet,
+    reindexRn_swapFin2_fin_append, fin_append_mem_ltPairSet]
+  rw [mem_reindexSet, reindexRn_swapFin3Tail_triple, mem_rawProdSet,
+    splitAtEquiv_fin_append, fin_append_mem_ltPairSet]
+  rw [fin_append_assoc_rn1, mem_rawProdSet, splitAtEquiv_fin_append,
+    fin_append_mem_interiorIntervalPairSet]
+  simp only [Set.mem_univ, and_true, true_and, and_assoc]
+
+/-- The raw first-coordinate projection of the interior-witness triples. -/
+def interiorProjectionSet (A : Set ℝ) : Set (Rn 1) :=
+  prefixProjection 1 2 (interiorWitnessTripleSet A)
+
+/-- The raw interior projection is definable. -/
+theorem definable_interiorProjectionSet {S : OMinStructure} {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    S.Definable (interiorProjectionSet A) :=
+  S.definable_projection (definable_interiorWitnessTripleSet (S := S) hA)
+
+@[simp] theorem mem_interiorProjectionSet {A : Set ℝ} {x : Rn 1} :
+    x ∈ interiorProjectionSet A ↔
+      ∃ u v : ℝ,
+        u < rn1ToScalar x ∧ rn1ToScalar x < v ∧ Set.Ioo u v ⊆ A := by
+  constructor
+  · rintro ⟨w, hw⟩
+    let u : Rn 1 := ((splitAtEquiv 1 1) w).1
+    let v : Rn 1 := ((splitAtEquiv 1 1) w).2
+    have hwEq : w = Fin.append u v := by
+      calc
+        w = (splitAtEquiv 1 1).symm
+              (((splitAtEquiv 1 1) w).1, ((splitAtEquiv 1 1) w).2) :=
+          (Equiv.symm_apply_apply (splitAtEquiv 1 1) w).symm
+        _ = Fin.append u v :=
+          splitAtEquiv_symm_apply
+            ((splitAtEquiv 1 1 w).1) ((splitAtEquiv 1 1 w).2)
+    have hw' : Fin.append (Fin.append x u) v ∈ interiorWitnessTripleSet A := by
+      simpa [hwEq, fin_append_assoc_rn1] using hw
+    rcases (fin_append_triple_mem_interiorWitnessTripleSet
+      (x := x) (u := u) (v := v)).mp hw' with ⟨hux, hxv, -, hsub⟩
+    exact ⟨rn1ToScalar u, rn1ToScalar v, hux, hxv, hsub⟩
+  · rintro ⟨u, v, hux, hxv, hsub⟩
+    refine ⟨Fin.append (scalarToRn1 u) (scalarToRn1 v), ?_⟩
+    have hw :
+        Fin.append (Fin.append x (scalarToRn1 u)) (scalarToRn1 v) ∈
+          interiorWitnessTripleSet A := by
+      exact (fin_append_triple_mem_interiorWitnessTripleSet
+        (x := x) (u := scalarToRn1 u) (v := scalarToRn1 v)).2
+          ⟨by simpa using hux, by simpa using hxv, by simpa using hux.trans hxv,
+            by simpa using hsub⟩
+    simpa [fin_append_assoc_rn1] using hw
+
+/-- The raw projection construction is exactly the ordinary topological interior. -/
+theorem interiorProjectionSet_eq_encode_interior (A : Set ℝ) :
+    interiorProjectionSet A = encodeSet ℝ (interior A) := by
+  ext x
+  rw [mem_interiorProjectionSet, mem_encodeSet_real]
+  constructor
+  · rintro ⟨u, v, hux, hxv, hsub⟩
+    exact mem_interior_iff_mem_nhds.2 <|
+      mem_nhds_iff_exists_Ioo_subset.2 ⟨u, v, ⟨hux, hxv⟩, hsub⟩
+  · intro hx
+    rcases mem_nhds_iff_exists_Ioo_subset.1
+        (mem_interior_iff_mem_nhds.1 hx) with ⟨u, v, ⟨hux, hxv⟩, hsub⟩
+    exact ⟨u, v, hux, hxv, hsub⟩
+
+namespace OMinStructure
+
+/-- The topological interior of a definable subset of `ℝ` is definable.  This is derived solely
+from Boolean closure, coordinate reindexing, and projection. -/
+theorem definableInteriorReal (S : OMinStructure) {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    DefinableSetOf S.Definable (interior A) := by
+  have hProj : S.Definable (interiorProjectionSet A) :=
+    definable_interiorProjectionSet (S := S) hA
+  rw [interiorProjectionSet_eq_encode_interior] at hProj
+  exact hProj
+
+/-- A definable subset of `ℝ` has only finitely many points outside its interior. -/
+theorem finiteDiffInteriorReal (S : OMinStructure) {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    (A \ interior A).Finite := by
+  have hInterior : DefinableSetOf S.Definable (interior A) :=
+    S.definableInteriorReal hA
+  have hDiff : DefinableSetOf S.Definable (A \ interior A) := by
+    simpa [DefinableSetOf, diff_eq, encodeSet] using
+      S.definable_inter
+        (show S.Definable (encodeSet ℝ A) from hA)
+        (S.definable_compl
+          (show S.Definable (encodeSet ℝ (interior A)) from hInterior))
+  rcases S.definableSubsetRealFiniteOrContainsIoo hDiff with hfin | ⟨u, v, huv, hsub⟩
+  · exact hfin
+  · let x : ℝ := (u + v) / 2
+    have hxIoo : x ∈ Set.Ioo u v := by
+      constructor <;> dsimp [x] <;> linarith
+    have hxDiff : x ∈ A \ interior A := hsub hxIoo
+    have hxInterior : x ∈ interior A := by
+      exact mem_interior.2
+        ⟨Set.Ioo u v, (fun y hy => (hsub hy).1), isOpen_Ioo, hxIoo⟩
+    exact (hxDiff.2 hxInterior).elim
+
+/-- The frontier of a definable subset of `ℝ` is definable. -/
+theorem definableFrontierReal (S : OMinStructure) {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    DefinableSetOf S.Definable (frontier A) := by
+  have hAc : DefinableSetOf S.Definable Aᶜ := by
+    simpa [DefinableSetOf, encodeSet] using
+      S.definable_compl (show S.Definable (encodeSet ℝ A) from hA)
+  have hInt : DefinableSetOf S.Definable (interior A) :=
+    S.definableInteriorReal hA
+  have hIntc : DefinableSetOf S.Definable (interior Aᶜ) :=
+    S.definableInteriorReal hAc
+  rw [frontier_eq_inter_compl_interior]
+  simpa [DefinableSetOf, encodeSet] using
+    S.definable_inter
+      (S.definable_compl
+        (show S.Definable (encodeSet ℝ (interior A)) from hInt))
+      (S.definable_compl
+        (show S.Definable (encodeSet ℝ (interior Aᶜ)) from hIntc))
+
+/-- The frontier of a definable subset of `ℝ` is finite. -/
+theorem finiteFrontierReal (S : OMinStructure) {A : Set ℝ}
+    (hA : DefinableSetOf S.Definable A) :
+    (frontier A).Finite := by
+  have hAc : DefinableSetOf S.Definable Aᶜ := by
+    simpa [DefinableSetOf, encodeSet] using
+      S.definable_compl (show S.Definable (encodeSet ℝ A) from hA)
+  have hAfinite : (A \ interior A).Finite := S.finiteDiffInteriorReal hA
+  have hAcfinite : (Aᶜ \ interior Aᶜ).Finite := S.finiteDiffInteriorReal hAc
+  refine (hAfinite.union hAcfinite).subset ?_
+  intro x hx
+  by_cases hxA : x ∈ A
+  · left
+    exact ⟨hxA, (mem_frontier_iff_notMem_interior hxA).mp hx⟩
+  · right
+    have hxc : x ∈ Aᶜ := hxA
+    have hxfc : x ∈ frontier Aᶜ := by simpa using hx
+    exact ⟨hxc, (mem_frontier_iff_notMem_interior hxc).mp hxfc⟩
+
+end OMinStructure
+
+/-- A preconnected set avoiding the frontier of `A` lies entirely on one open side of `A`. -/
+theorem isPreconnected_subset_interior_or_interior_compl_of_disjoint_frontier
+    {A C : Set ℝ} (hC : IsPreconnected C) (hdisj : Disjoint C (frontier A)) :
+    C ⊆ interior A ∨ C ⊆ interior Aᶜ := by
+  have hcover : C ⊆ interior A ∪ interior Aᶜ := by
+    rw [← compl_frontier_eq_union_interior]
+    exact subset_compl_iff_disjoint_right.2 hdisj
+  have hsides : Disjoint (interior A) (interior Aᶜ) := by
+    rw [Set.disjoint_left]
+    intro x hxA hxc
+    exact (interior_subset hxc) (interior_subset hxA)
+  exact hC.subset_or_subset isOpen_interior isOpen_interior hsides hcover
+
+/-- A preconnected set avoiding the frontier of `A` has constant membership in `A`. -/
+theorem isPreconnected_subset_or_subset_compl_of_disjoint_frontier
+    {A C : Set ℝ} (hC : IsPreconnected C) (hdisj : Disjoint C (frontier A)) :
+    C ⊆ A ∨ C ⊆ Aᶜ := by
+  rcases isPreconnected_subset_interior_or_interior_compl_of_disjoint_frontier hC hdisj with
+    hCA | hCAc
+  · exact Or.inl (hCA.trans interior_subset)
+  · exact Or.inr (hCAc.trans interior_subset)
+
+/-- An open interval avoiding the frontier of `A` lies entirely on one open side of `A`. -/
+theorem Ioo_subset_interior_or_interior_compl_of_disjoint_frontier
+    {A : Set ℝ} {u v : ℝ} (hdisj : Disjoint (Set.Ioo u v) (frontier A)) :
+    Set.Ioo u v ⊆ interior A ∨ Set.Ioo u v ⊆ interior Aᶜ :=
+  isPreconnected_subset_interior_or_interior_compl_of_disjoint_frontier
+    isPreconnected_Ioo hdisj
+
+/-- Membership in `A` is constant on an open interval which avoids its frontier. -/
+theorem Ioo_subset_or_subset_compl_of_disjoint_frontier
+    {A : Set ℝ} {u v : ℝ} (hdisj : Disjoint (Set.Ioo u v) (frontier A)) :
+    Set.Ioo u v ⊆ A ∨ Set.Ioo u v ⊆ Aᶜ :=
+  isPreconnected_subset_or_subset_compl_of_disjoint_frontier isPreconnected_Ioo hdisj
+
+/-- A finite set can be isolated from any chosen point after removing that point itself. -/
+theorem exists_Ioo_disjoint_sdiff_singleton_of_finite
+    {F : Set ℝ} (hF : F.Finite) (x : ℝ) :
+    ∃ u v : ℝ, x ∈ Set.Ioo u v ∧ Disjoint (Set.Ioo u v) (F \ {x}) := by
+  have hclosed : IsClosed (F \ {x}) := hF.diff.isClosed
+  have hxcompl : x ∈ (F \ {x})ᶜ := by simp
+  have hnhds : (F \ {x})ᶜ ∈ nhds x := hclosed.isOpen_compl.mem_nhds hxcompl
+  rcases mem_nhds_iff_exists_Ioo_subset.1 hnhds with ⟨u, v, hxIoo, hsub⟩
+  exact ⟨u, v, hxIoo, subset_compl_iff_disjoint_right.1 hsub⟩
 
 /-- Raw triples `(y, x, z)` with `x` and `z` in the same fiber and `z < x`. -/
 def badFiberTripleSet (f : ℝ → ℝ) (a b : ℝ) : Set (Rn 3) :=
