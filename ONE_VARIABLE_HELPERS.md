@@ -1,274 +1,210 @@
-# One-Variable Helper Inventory
-
-Symbol-level planning document for the helper lemma stack behind the
-one-variable package in `ONE_VARIABLE_CHECKLIST.md`.
+# One-Variable Helper Map
+
+This document maps the completed one-variable proof to its Lean modules and
+principal internal declarations. It replaces the former speculative helper
+inventory: Coste 2.2 and the local-pattern argument are implemented, not future
+work.
 
-This document expands only tasks `T1` through `T3`:
+Internal declarations remain chapter-local unless a later proof needs them.
+The stable public surface is still
+`OMinStructure.monotonicity` and
+`OMinStructure.oneVarEventuallyContinuous`.
 
-- interval helper layer
-- finite-fiber choice on `ℝ`
-- injective interval-map layer
+## H1. Interval and One-Dimensional O-Minimal Helpers
 
-It is still a planning document, not an implementation file. The purpose is to
-fix the helper granularity so the future Lean implementation of Coste 2.2 does
-not need to make fresh architectural decisions.
+`LeanOMIN/Chapter2/Monotonicity.lean` contains:
 
-## Summary
+- open-interval shrinking and finite-set isolation;
+- the finite-or-contains-`Ioo` dichotomy for definable subsets of `ℝ`;
+- definable images and preimages used by scalar maps;
+- one-dimensional definable interior and frontier;
+- finiteness of `A \ interior A` and of the frontier;
+- constancy on connected intervals disjoint from a finite frontier.
 
-- Target future module: `LeanOMIN/Chapter2/Monotonicity.lean`
-- Scope: internal helper lemmas only
-- Consumers:
-  - Coste 2.2
-  - Coste 2.1
-  - Exercise 2.3
-  - vector eventual continuity near an endpoint
+These results are shared by Coste 2.2, the continuity refinement, and the
+subdivision proof.
 
-These lemmas are internal by default. They should not be re-exported from
-`LeanOMIN.lean` unless later chapters genuinely depend on them.
+`LeanOMIN/Chapter2/Subdivision.lean` packages finite ordered breakpoints as:
 
-## Naming Policy
+- `RealSubdivision`;
+- `RealSubdivision.gap` and `RealSubdivision.breakpoints`;
+- `subdivisionOfFinset`;
+- `RealSubdivision.exists_mem_gap_of_mem_Ioo_not_mem_breakpoints`;
+- `RealSubdivision.gap_subset_exactly_one_of_three`.
 
-The names below are intended as the canonical targets unless Mathlib naming
-pressure forces a small adjustment.
+The representation has `n` interior breakpoints and `n + 1` nonempty gaps, so
+`n = 0` is handled by the same API.
 
-Rules:
+`LeanOMIN/Chapter2/SubdivisionRefinement.lean` proves that every gap of a
+subdivision whose breakpoint set contains an older one lies inside a gap of
+the older subdivision.
 
-- prefer descriptive names over theorem-number names
-- keep interval domain/codomain information in the name when it matters
-- reserve public names for the exported theorems already fixed in
-  `Ominimal.lean`
+## H2. Finite Fibers and the Selector
 
-## Group H1: Interval Structure Helpers
+The finite-fiber stack in `Monotonicity.lean` proves:
 
-These are the first lemmas to implement. They should avoid definability when
-possible and live as plain order/topology facts over `ℝ`; only the final
-"infinite definable set contains interval" results need the o-minimal
-interface.
+- absence of a constant subinterval forces every fiber to be finite;
+- the image is infinite and therefore contains an interval;
+- the minimum of a finite nonempty fiber is definable;
+- the selector is a right inverse;
+- the selector image contains an interval on which the original map is
+  injective.
 
-### H1.1 Local interval extraction
+This completes Coste 2.2's injective-subinterval stage. No definable-choice
+axiom is used: the selector is constructed from the order on `ℝ`.
 
-- `exists_Ioo_subset_of_mem_Ioo`
-  - **Intent**: if `x ∈ Ioo a b`, produce `u v` with
-    `x ∈ Ioo u v` and `Ioo u v ⊆ Ioo a b`
-  - **Role**: lets later proofs pass from pointwise local statements to actual
-    open subintervals
+## H3. Local `Φ` Patterns
 
-- `exists_small_Ioo_around_mem_Ioo`
-  - **Intent**: metric-style version of interval shrinking around a point in an
-    open interval
-  - **Role**: supports epsilon neighborhood statements in the local pattern
-    predicates `Φ` and `Ψ`
+`Monotonicity.lean` defines the four local sign patterns and proves their
+definability and cover on an injective interval. Its globalization endpoints
+are:
 
-### H1.2 Finite sets and subdivisions on `ℝ`
+- `strictMonoOn_of_locPattern_mp`;
+- `strictAntiOn_of_locPattern_pm`.
 
-- `Finite.subset_interval_has_min`
-  - **Intent**: a nonempty finite subset of a bounded-below interval has a
-    minimum
-  - **Role**: supports minimum fiber selection
+The same module contains the right/left drop sets, their definable interiors,
+interval-start/end sets, and the `sInf`/`sSup` barrier lemmas used in the
+boundary argument.
 
-- `Finite.subset_interval_has_max`
-  - **Intent**: a nonempty finite subset of a bounded-above interval has a
-    maximum
-  - **Role**: used in the `Φ+,+`/`Φ-,-` contradiction step
+`LeanOMIN/Chapter2/CrossPatterns.lean` supplies the explicit endpoint encoding
+for the two cross patterns:
 
-- `exists_strictMono_embedding_of_finite_real_set`
-  - **Intent**: package a finite subset of `ℝ` as an ordered list / finite
-    chain
-  - **Role**: supports conversion from finite bad sets to subdivisions
+- `crossPattern_pm_iff_exists_endpoints`;
+- `crossPattern_mp_iff_exists_endpoints`;
+- `definable_crossPatternPMSet`;
+- `definable_crossPatternMPSet`.
 
-- `exists_subdivision_cover_compl_finite`
-  - **Intent**: for finite `F ⊆ Ioo a b`, produce an ordered finite sequence of
-    breakpoints whose open gaps are exactly the connected components of
-    `Ioo a b \ F`
-  - **Role**: supports the final step of Coste 2.1
+The encoding uses coordinate lifting and projection, so definability follows
+from the primitive `OMinStructure` closure operations.
 
-### H1.3 O-minimal one-dimensional interval extraction
+## H4. Coste 2.2 Boundary and Reflection
 
-- `definable_infinite_subset_real_contains_Ioo`
-  - **Intent**: if `S : Set ℝ` is definable and infinite, then there exist
-    `u < v` with `Ioo u v ⊆ S`
-  - **Role**: used twice in Coste 2.2:
-    - once on `f '' I`
-    - once on the sets where a local pattern holds
+`LeanOMIN/Chapter2/Coste22.lean` contains the completed contradiction:
 
-- `definable_subset_real_finite_or_contains_Ioo`
-  - **Intent**: packaged dichotomy form of one-dimensional o-minimality
-  - **Role**: more convenient front-end for proofs by contradiction
+- `exists_Ioo_subset_locPatternPP_and_injOn_of_infinite` retains injectivity
+  while shrinking a hypothetical infinite `Φ+,+` locus;
+- `exists_crossPattern_pm_at_sInf_dropRightInterior` constructs `Ψ+,−` at
+  `sInf (interior Cₓ)`;
+- `crossPatternPMSet_infinite_of_right_cofinal` and
+  `exists_Ioo_subset_crossPatternPM_of_locPatternPP_and_injOn` produce a
+  `Ψ+,−` interval;
+- `definableMapOf_reflect_domain`, `locPattern_pp_reflect_domain`, and
+  `crossPattern_pm_reflect_domain` transport the argument through
+  `t ↦ f(-t)`;
+- `finite_locPatternPPSet_of_injOn` proves finiteness of `Φ+,+`;
+- `finite_locPatternMMSet_of_injOn` obtains the `Φ−,−` case by output
+  negation;
+- `exists_strictMonoOn_or_strictAntiOn_Ioo_of_injOn` removes the two finite
+  loci and globalizes one remaining cross pattern;
+- `coste22_exists_strictMonotoneOn_Ioo` combines this with injectivity
+  extraction.
 
-- `definable_partition_interval_one_piece_contains_subinterval`
-  - **Intent**: if a definable interval is partitioned into finitely many
-    definable pieces and one piece is infinite, that piece contains a
-    subinterval
-  - **Role**: useful in the `Φ` partition and later in monotonicity
+This is the intended boundary-and-reflection proof. The older attempted
+`sSup rightAboveSet` route is not a pending obligation.
 
-## Group H2: Finite-Fiber Choice on `ℝ`
+## H5. Continuity in Coste 2.2
 
-These lemmas formalize Coste's first-step selector `g(y) = min(f⁻¹(y))`.
+`LeanOMIN/Chapter2/Coste22Continuity.lean` provides:
 
-### H2.1 Fiber finiteness from non-constancy
+- `exists_continuous_strictMonoOn_Ioo`;
+- `exists_continuous_strictAntiOn_Ioo`;
+- `continuousOn_of_subsingleton_image`;
+- `coste22_exists_continuous_const_or_strictMonotoneOn_Ioo`.
 
-- `fiber_finite_of_no_const_subinterval`
-  - **Intent**: if `f : Ioo a b → ℝ` is definable and not constant on any open
-    subinterval, then every fiber is finite
-  - **Role**: first sentence of Coste 2.2
+The proof first chooses an open interval strictly inside the image and then
+chooses preimages of its interior values. It does not assume that endpoints of
+an open image interval have preimages.
 
-- `image_infinite_of_no_const_subinterval`
-  - **Intent**: under the same hypotheses, `Set.range f` is infinite
-  - **Role**: feeds `definable_infinite_subset_real_contains_Ioo`
+## H6. Local Behavior and Subdivision
 
-### H2.2 Minimum selector on finite fibers
+`LeanOMIN/Chapter2/LocalConstantLocus.lean` defines
+`LocallyConstantOnIooAt` and `localConstantLocus`, with definability and
+openness proved by explicit endpoint and violation sets.
 
-- `fiberMinDomain`
-  - **Intent**: a private definition for the set of `y` with nonempty fiber
-  - **Role**: gives a named domain for the selector
+`LeanOMIN/Chapter2/MonotonicitySubdivision.lean` adds:
 
-- `fiberMin`
-  - **Intent**: a private noncomputable selector `y ↦ min {x | f x = y}`
-  - **Role**: the actual Coste selector
+- `localIncreasingLocus` and `localDecreasingLocus`;
+- definability, openness, ambient membership, and pairwise disjointness of the
+  three behavior loci;
+- globalization of each local behavior over a connected gap;
+- `RealSubdivision.GapOrderBehavior`;
+- the finite-bad-set bridge
+  `monotonicity_finiteBad_of_behaviorSubdivision`.
 
-- `fiberMin_mem`
-  - **Intent**: if `y` lies in the selector domain, then `fiberMin y` lies in
-    the domain interval and satisfies `f (fiberMin y) = y`
-  - **Role**: turns the selector into a right inverse
+Coste 2.2 makes the complement of the three loci finite. Sorting that
+complement gives the order-behavior subdivision.
 
-- `definable_fiberMin`
-  - **Intent**: `fiberMin` is definable on its selector domain
-  - **Role**: required before applying one-dimensional interval extraction to
-    the image of `fiberMin`
+Strict monotonicity alone does not justify continuity. The implementation
+therefore uses `LeanOMIN/Chapter2/StrictMonotoneContinuity.lean`:
 
-### H2.3 Right-inverse consequences
+- `strictMonotoneContinuityExceptionSet` records points whose image value lies
+  outside the image interior;
+- the exception set is finite on an injective definable interval;
+- outside it, strict increase or decrease gives `ContinuousAt`.
 
-- `injective_of_leftInverse_on`
-  - **Intent**: standard helper turning `g ∘ f = id` on a set into
-    injectivity of `f` there
-  - **Role**: used after shrinking to the image of `fiberMin`
+Refining by these finite exceptions gives continuous increasing/decreasing
+gaps; constant gaps are continuous directly.
 
-- `range_infinite_of_injective_definable_on_interval`
-  - **Intent**: the image of an injective definable interval map is infinite
-  - **Role**: ensures the selector image contains a subinterval
+## H7. Endpoint Limits
 
-- `exists_injectiveOn_Ioo_of_no_const_subinterval`
-  - **Intent**: package the whole first step of Coste 2.2 as a reusable lemma
-  - **Role**: clean handoff from H2 into the local-pattern stage
+`LeanOMIN/Chapter2/EndpointLimits.lean` proves the six scalar cases in `EReal`:
 
-## Group H3: Injective Interval Maps
+- right and left limits for `StrictMonoOn`;
+- right and left limits for `StrictAntiOn`;
+- right and left limits for a subsingleton image.
 
-These lemmas prepare the second and third steps of Coste 2.2.
+`RealSubdivision.exists_limitAt_leftEndpoint_EReal` uses the first gap, and
+`RealSubdivision.exists_limitAt_rightEndpoint_EReal` uses the last gap. The
+last-gap indexing also covers a subdivision with no interior breakpoint.
 
-### H3.1 Local pattern predicates
+`RealSubdivision.exists_endpointLimits_EReal_of_gapOrderBehavior` in
+`LeanOMIN/Chapter2/OneVariableConsequences.lean` packages both endpoints.
 
-- `LocPattern`
-  - **Intent**: an internal inductive or definitional wrapper for
-    `Φ+,+`, `Φ+,-`, `Φ-,+`, `Φ-,-`
-  - **Role**: avoids carrying four raw formulas everywhere
+## H8. Vector Eventual Continuity
 
-- `locPattern_definable`
-  - **Intent**: each pattern set is definable
-  - **Role**: required for interval-extraction arguments
+`LeanOMIN/Chapter2/CoordinateEval.lean` proves:
 
-- `locPattern_partition`
-  - **Intent**: on an injective interval, every point lies in exactly one local
-    pattern
-  - **Role**: sets up the finiteness contradiction
+- `OMinStructure.definableCoordinateEval`;
+- `OMinStructure.definableMap_coordinate`.
 
-### H3.2 Contradiction mechanics for `Φ+,+` and `Φ-,-`
+`LeanOMIN/Chapter2/VectorEventuallyContinuous.lean` provides:
 
-- `exists_PsiPlusMinus_of_not_eventually_up`
-  - **Intent**: package the passage from the failure of eventual global
-    increase to a `Ψ+,-` witness
-  - **Role**: collapses the densest part of Coste's argument into a named lemma
+- `exists_common_Ioo_continuousOn_of_coordinatewise`;
+- `OMinStructure.vectorEventuallyContinuous_of_scalar`.
 
-- `finite_locPattern_pp`
-  - **Intent**: `Φ+,+` is finite on an injective interval
-  - **Role**: main asymmetry lemma
+For positive dimension, the common interval uses the finite infimum of the
+positive coordinate radii. For `Rn 0`, it uses radius `1` and the vacuous
+`continuousOn_pi` proof.
 
-- `finite_locPattern_mm`
-  - **Intent**: `Φ-,-` is finite on an injective interval
-  - **Role**: obtained from the previous one by applying it to `-f`
+`RealSubdivision.exists_continuousOn_Ioo_right_of_gapwise` in
+`OneVariableConsequences.lean` supplies the scalar theorem from the first
+continuous subdivision gap.
 
-### H3.3 Upgrade from local pattern to global monotonicity
+## Interface Result
 
-- `strictMonoOn_of_locPattern_mp`
-  - **Intent**: if `Φ-,+` holds everywhere on an interval, then `f` is
-    `StrictMonoOn` there
-  - **Role**: last part of Coste's second step
+`LeanOMIN/Ominimal.lean` re-exports the proved results under the unchanged
+names:
 
-- `strictAntiOn_of_locPattern_pm`
-  - **Intent**: if `Φ+,-` holds everywhere on an interval, then `f` is
-    `StrictAntiOn` there
-  - **Role**: symmetric decreasing case
+- `OMinStructure.monotonicity`;
+- `OMinStructure.oneVarEventuallyContinuous`.
 
-- `exists_strictMonoOrAntiOn_Ioo_of_injectiveOn`
-  - **Intent**: package the whole second step of Coste 2.2
-  - **Role**: clean handoff into the continuity step
+The corresponding fields have been removed from `OMinStructure`. The five
+remaining theorem-shaped fields are:
 
-### H3.4 Interval image and preimage under strict monotonicity
+- `uniformFiniteness_axiom`;
+- `cellDecomposition_axiom`;
+- `piecewiseContinuity_axiom`;
+- `definableChoice_axiom`;
+- `curveSelection_axiom`.
 
-- `image_infinite_of_strictMonoOn_Ioo`
-  - **Intent**: the image of a nontrivial interval under a strictly monotone map
-    is infinite
-  - **Role**: starts the last step of Coste 2.2
+## Next Consumer
 
-- `exists_Ioo_subset_range_of_strictMonoOn`
-  - **Intent**: extract an interval from the image of a strictly monotone
-    definable interval map
-  - **Role**: constructs `J`
+The next work is the Chapter 2 simultaneous induction. It should reuse:
 
-- `preimage_Ioo_of_strictMonoOn_is_interval`
-  - **Intent**: the preimage of an open interval under a strict monotone map is
-    an open interval
-  - **Role**: used to replace the domain by `f⁻¹(J)`
+- the proved scalar monotonicity theorem in the open-box step of Piecewise
+  Continuity;
+- finite-frontier and interval helpers where one-dimensional fibers appear;
+- subdivision endpoint and connected-gap APIs in the dimension-one base case.
 
-- `continuousOn_of_strictMonoOn_bijective_Ioo`
-  - **Intent**: a strictly monotone bijection between intervals is continuous
-  - **Role**: conclusion of Coste 2.2
-
-- `exists_const_or_strictMono_continuousOn_Ioo`
-  - **Intent**: package the full statement of Coste 2.2 as the final helper
-    theorem before Coste 2.1
-  - **Role**: this becomes the core internal theorem that monotonicity uses
-
-## Dependency Order Inside the Helper Stack
-
-The helper order is fixed:
-
-1. H1.1 local interval extraction
-2. H1.2 finite-set and subdivision support
-3. H1.3 o-minimal interval extraction
-4. H2.1 fiber finiteness from non-constancy
-5. H2.2 minimum selector
-6. H2.3 packaged injectivity extraction
-7. H3.1 local pattern predicates
-8. H3.2 finiteness of `Φ+,+` and `Φ-,-`
-9. H3.3 upgrade to strict monotonicity
-10. H3.4 image/preimage and continuity of strict monotone interval maps
-
-No later helper in H2 or H3 should be implemented before H1.3 is settled,
-because Coste's proof repeatedly uses the “infinite definable subset of `ℝ`
-contains an interval” move.
-
-## Interface Notes for Future Lean Code
-
-- Keep these lemmas internal to the future `Chapter2.Monotonicity` module.
-- The public theorem currently called `oneVarEventuallyContinuous` in
-  `Ominimal.lean` is **not** Coste 2.2; its docstring should be corrected when
-  code changes resume.
-- The implementation should prove an internal subdivision theorem first and
-  derive the current exported `monotonicity` shape afterward.
-
-## Acceptance Criteria
-
-This inventory is complete only if:
-
-- every helper used in `T1`–`T3` of `ONE_VARIABLE_CHECKLIST.md` is named;
-- each helper has a clear proof role;
-- the order of implementation is fixed;
-- there is a named final helper theorem corresponding to the actual content of
-  Coste 2.2;
-- no helper still hides a major unplanned argument behind vague wording like
-  “show” or “prove somehow.”
-
-## Immediate Follow-On
-
-After this document is accepted, the next planning or implementation pass
-should start actual Lean work at H1.1 and proceed in the dependency order above.
+Begin with the cell preliminaries and the normalized-fiber/good-locus layer for
+Uniform Finiteness.

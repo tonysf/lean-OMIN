@@ -1,5 +1,5 @@
 import LeanOMIN.Ominimal.Core
-import LeanOMIN.Chapter2.Coste22Continuity
+import LeanOMIN.Chapter2.OneVariableConsequences
 
 open Set
 
@@ -25,14 +25,14 @@ theorem monotonicity
             (StrictMonoOn f (Set.Ioo (x - ε) (x + ε)) ∨
               StrictAntiOn f (Set.Ioo (x - ε) (x + ε)) ∨
               Set.Subsingleton (f '' Set.Ioo (x - ε) (x + ε))) :=
-  S.monotonicity_axiom hf
+  monotonicity_finiteBad hf
 
 /-- Endpoint regularity corollary used before Coste 3.2: a definable one-variable map into
 `ℝ^n` is continuous on some interval just to the right of the endpoint. -/
 theorem oneVarEventuallyContinuous
     {n : ℕ} {a : ℝ} {f : ℝ → Rn n} (hf : S.DefinableMap (Set.Ioi a) f) :
     ∃ ε > 0, ContinuousOn f (Set.Ioo a (a + ε)) :=
-  S.oneVarEventuallyContinuous_axiom hf
+  S.vectorEventuallyContinuous_of_definableMap_Ioi hf
 
 /-- The exported Uniform Finiteness interface. -/
 theorem uniformFiniteness

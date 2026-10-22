@@ -157,21 +157,6 @@ structure OMinStructure where
   definable_realAffine :
     ∀ a c : ℝ,
       DefinableMapOf Definable (Set.univ : Set ℝ) (fun t => a * t + c)
-  monotonicity_axiom :
-    ∀ {f : ℝ → ℝ} {a b : ℝ},
-      DefinableMapOf Definable (Set.Ioo a b) f →
-      ∃ bad : Finset ℝ,
-        ∀ x ∈ Set.Ioo a b, x ∉ (bad : Set ℝ) →
-          ∃ ε > 0,
-            Set.Ioo (x - ε) (x + ε) ⊆ Set.Ioo a b ∧
-            ContinuousOn f (Set.Ioo (x - ε) (x + ε)) ∧
-              (StrictMonoOn f (Set.Ioo (x - ε) (x + ε)) ∨
-                StrictAntiOn f (Set.Ioo (x - ε) (x + ε)) ∨
-                Set.Subsingleton (f '' Set.Ioo (x - ε) (x + ε)))
-  oneVarEventuallyContinuous_axiom :
-    ∀ {n : ℕ} {a : ℝ} {f : ℝ → Rn n},
-      DefinableMapOf Definable (Set.Ioi a) f →
-      ∃ ε > 0, ContinuousOn f (Set.Ioo a (a + ε))
   uniformFiniteness_axiom :
     ∀ {m : ℕ} {A : Set (Rn (m + 1))},
       Definable A →

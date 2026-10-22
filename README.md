@@ -4,64 +4,63 @@ Lean 4 formalization of Michel Coste's lecture notes on o-minimal geometry.
 
 ## Scope
 
-This repository is building a reusable Lean development around definable sets,
-definable maps, and the basic infrastructure of o-minimal geometry over the
-reals. The immediate milestone is Coste 3.2, the Curve Selection Lemma over
-`ℝ^n`.
+This repository develops reusable infrastructure for definable sets, definable
+maps, and o-minimal geometry over the reals. The next major target is Coste's
+Curve Selection Lemma (Theorem 3.2), reached through the Chapter 2 induction
+package and definable choice.
 
-The project is library-first rather than a list of isolated theorem statements.
-The goal is to formalize the supporting layer needed for later chapters as
-well: coordinates on `ℝ^n`, graph-based definability, one-variable
-regularity results, cell-style decomposition infrastructure, definable choice,
-and curve selection.
-
-Where Coste's exposition does not line up exactly with current Mathlib APIs,
-the formalization follows the Lean/Mathlib statement that is mathematically
-correct in context.
+The development is library-first. Where Coste's exposition does not align
+directly with Mathlib APIs, the formalization uses a mathematically equivalent
+Lean-friendly statement.
 
 ## Current Status
 
-- `lake build` passes.
-- `LeanOMIN/` is currently `sorry`-free.
-- The project currently includes:
-  - `Rn n := Fin n → ℝ` as the ambient model for `ℝ^n`;
-  - coordinate encodings and graph-based predicates for definable sets and
-    maps;
-  - an abstract `OMinStructure` interface packaging the closure properties and
-    milestone theorems used by the current development;
-  - recursive cell-shape data, cylindrical decomposition scaffolding, and
-    sanity-check examples for affine maps, halfspaces, open balls, definable
-    choice, and curve selection.
-- Current frontier:
-  - the public interfaces for monotonicity, uniform finiteness, cell
-    decomposition, piecewise continuity, definable choice, and curve selection
-    are in place;
-  - the remaining core work is to replace the current abstract Chapter 2 and
-    Chapter 3 axioms with actual proofs inside the library, and then build a
-    concrete semialgebraic/o-minimal instance over `ℝ`.
+- `lake build` passes, and `LeanOMIN/` is `sorry`-free.
+- The one-variable package is proved:
+  - Coste 2.2, including finite-fiber selection, the `Φ`/`Ψ` boundary and
+    reflection argument, strict monotonicity on a subinterval, and continuity
+    after restricting to interior image values;
+  - Coste 2.1 in finite-subdivision form, with continuous constant,
+    strictly-increasing, or strictly-decreasing behavior on every gap;
+  - one-sided endpoint limits in `EReal`;
+  - scalar and finite-dimensional vector eventual continuity, including
+    `Rn 0`.
+- The exported theorem signatures `OMinStructure.monotonicity` and
+  `OMinStructure.oneVarEventuallyContinuous` are unchanged and now have proved
+  bodies. Their former structure fields have been removed.
+- Five theorem-shaped `OMinStructure` fields remain explicit:
+  - `uniformFiniteness_axiom`
+  - `cellDecomposition_axiom`
+  - `piecewiseContinuity_axiom`
+  - `definableChoice_axiom`
+  - `curveSelection_axiom`
+
+The immediate frontier is the simultaneous Chapter 2 induction, beginning
+with Uniform Finiteness (Coste 2.9), then Cell Decomposition (2.10) and
+Piecewise Continuity (2.12). Definable Choice (3.1) and Curve Selection (3.2)
+follow.
 
 ## Roadmap
 
-The detailed backward proof roadmap to Coste 3.2 lives in
-[`ROADMAP.md`](ROADMAP.md).
+The detailed backward proof roadmap lives in [`ROADMAP.md`](ROADMAP.md).
 
-1. Prove the one-variable and cell-decomposition layer from Coste Chapter 2
-   inside Lean, rather than leaving it axiomatic.
-2. Derive Definable Choice (Coste 3.1) and Curve Selection (Coste 3.2) from
-   that infrastructure.
+1. Prove the Chapter 2 induction package and retire its three theorem-shaped
+   fields.
+2. Derive Definable Choice and Curve Selection and retire the final two fields.
 3. Add a concrete semialgebraic or o-minimal instance over `ℝ`.
-4. Continue formalizing the later parts of the notes chapter-by-chapter once
-   the curve-selection milestone is genuinely proved.
+4. Continue through the later chapters of Coste's notes.
 
 ## Repository Layout
 
-- `LeanOMIN.lean`: top-level import for the current formalization.
+- `LeanOMIN.lean`: top-level import.
 - `LeanOMIN/Basic.lean`: coordinates, encodings, products, graphs, and
   projection helpers.
-- `LeanOMIN/Ominimal.lean`: abstract o-minimal interface, cell/decomposition
-  scaffolding, and exported milestone theorem statements.
-- `LeanOMIN/Examples.lean`: sanity-check examples against the current
-  interface.
+- `LeanOMIN/Ominimal/Core.lean`: primitive o-minimal interface and the five
+  remaining theorem-shaped fields.
+- `LeanOMIN/Chapter2/`: proved one-variable infrastructure and the future
+  Chapter 2 induction package.
+- `LeanOMIN/Ominimal.lean`: public re-export surface and stable theorem names.
+- `LeanOMIN/Examples.lean`: interface sanity checks.
 - `OMIN.pdf`: local reference copy of Coste's lecture notes.
 
 ## Building
