@@ -17,7 +17,7 @@ namespace LeanOMIN
 noncomputable def complexRoots (p : ℝ[X]) : Multiset ℂ :=
   (p.map Complex.ofRealHom).roots
 
-private theorem map_conj_ofReal_polynomial (p : ℝ[X]) :
+theorem map_conj_ofReal_polynomial (p : ℝ[X]) :
     (p.map Complex.ofRealHom).map (starRingEnd ℂ) = p.map Complex.ofRealHom := by
   rw [Polynomial.map_map]
   have h : (starRingEnd ℂ).comp Complex.ofRealHom = Complex.ofRealHom := by
@@ -50,6 +50,13 @@ private theorem filter_real_complexRoots (p : ℝ[X]) :
   simpa only [complexRoots, h] using
     (Polynomial.filter_roots_map_range_eq_map_roots (f := Complex.ofRealHom)
       Complex.ofReal_injective p)
+
+theorem ofReal_mem_complexRoots_iff (p : ℝ[X]) (r : ℝ) :
+    (r : ℂ) ∈ complexRoots p ↔ r ∈ p.roots := by
+  have h : (r : ℂ) ∈ (complexRoots p).filter (fun z => z.im = 0) ↔ (r : ℂ) ∈ complexRoots p := by
+    simp
+  rw [← h, filter_real_complexRoots, Multiset.mem_map]
+  exact ⟨fun ⟨x, hx, he⟩ => Complex.ofReal_injective he ▸ hx, fun hx => ⟨r, hx, rfl⟩⟩
 
 private theorem filter_lower_complexRoots (p : ℝ[X]) :
     (complexRoots p).filter (fun z => z.im < 0) =

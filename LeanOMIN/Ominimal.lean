@@ -2,6 +2,7 @@ import LeanOMIN.Ominimal.Core
 import LeanOMIN.Chapter1.AffineProjection
 import LeanOMIN.Chapter1.DefinableFunctionAlgebra
 import LeanOMIN.Chapter1.HermiteRootPartition
+import LeanOMIN.Chapter1.HermiteSignature
 import LeanOMIN.Chapter1.NaturalMultipleRelation
 import LeanOMIN.Chapter1.PolynomialSignDecomposition
 import LeanOMIN.Chapter1.QuadraticFormSignaturePullback
@@ -12,6 +13,7 @@ import LeanOMIN.Chapter1.RealClosedFromOminimal
 import LeanOMIN.Chapter1.RealPolynomialInterpolation
 import LeanOMIN.Chapter1.SemialgebraicHermiteProjection
 import LeanOMIN.Chapter1.SemialgebraicLine
+import LeanOMIN.Chapter1.SemialgebraicStructure
 import LeanOMIN.Chapter2.BandCell
 import LeanOMIN.Chapter2.BandCharts
 import LeanOMIN.Chapter2.BandHomeomorph
@@ -101,6 +103,7 @@ import LeanOMIN.Chapter5.PrincipalFiberTriangulation
 import LeanOMIN.Chapter5.ProjectedFamilyStacks
 import LeanOMIN.Chapter5.RealClosedGerms
 import LeanOMIN.Chapter5.ScalarMapHardt
+import LeanOMIN.Chapter5.SemialgebraicEmbeddingTypes
 import LeanOMIN.Chapter5.SparsePolynomialTypes
 import LeanOMIN.Chapter5.TypeGerms
 import LeanOMIN.Chapter5.TypeLiftDimension

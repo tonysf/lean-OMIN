@@ -60,8 +60,12 @@ recovers simultaneous sign conditions from finitely many signed queries.
 the signed root-query fibers. On each degree stratum the Hermite matrix
 scales by a positive power of the leading coefficient to a matrix with
 polynomial entries. The characteristic coefficient signs then determine
-the signature. The remaining step identifies the signature of the weighted
-trace form with the signed count of the distinct real roots.
+the signature. `HermiteSignature.lean` identifies the signature of the
+weighted trace form with the signed count of the distinct real roots.
+This proves the Tarski–Seidenberg theorem over `ℝ` for projection along
+every final coordinate block. `SemialgebraicStructure.lean` uses this
+closure and polynomial coordinate substitution to construct
+`OMinStructure.semialgebraic`.
 `PolynomialSignDecomposition.lean` gives a shared-prefix decomposition on
 which prescribed polynomial signs are constant in any real o-minimal expansion.
 
@@ -362,7 +366,8 @@ small positive Euclidean distance levels. `HardtFiberTypes.lean` proves
 the compatible fiber-type finiteness of 5.25. For 5.26,
 `AlgebraicEmbeddingTypes.lean` applies this result to a coefficient family
 and encodes finite systems of degree at most `d` by a single polynomial
-of degree at most `2 * d`.
+of degree at most `2 * d`. `SemialgebraicEmbeddingTypes.lean` specializes
+the result to the concrete semialgebraic structure.
 
 For 5.24, `FunctionFamilyTriviality.lean` defines compatible domain and
 range trivializations and obtains a finite partition from local ones.
@@ -504,8 +509,7 @@ At every retirement:
 
 ## Next Parallel Proof Tasks
 
-1. Prove the Hermite signature formula for signed root queries to complete
-   general projection and construct the semialgebraic o-minimal structure over `ℝ`.
-2. Expose the bounded-degree algebraic embedding result over that structure.
-3. Identify the ordered-field interfaces for the arguments in
-   Coste that apply to arbitrary real closed fields.
+1. Extend the polynomial sign-sampling step in Tarski–Seidenberg to
+   arbitrary real closed fields.
+2. Formalize the uniform bound on connected components of affine sections
+   in Exercise 3.13 using the definable family bound.

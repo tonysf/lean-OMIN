@@ -146,6 +146,50 @@ theorem scaledHermiteMatrix_eq_smul_trace (p q : K[X]) (hp : p ≠ 0) {k : ℕ}
     Nat.sub_add_cancel hExponent, ← mul_assoc, mul_comm (q.coeff e), mul_assoc]
   rfl
 
+/-- A nonzero constant polynomial has a zero-dimensional quotient. -/
+theorem trace_adjoinRoot_mk_eq_zero_of_natDegree_eq_zero {p q : K[X]}
+    (hp : p ≠ 0) (hd : p.natDegree = 0) :
+    Algebra.trace K (AdjoinRoot p) (AdjoinRoot.mk p q) = 0 := by
+  letI : IsEmpty (Fin (AdjoinRoot.powerBasis hp).dim) := by
+    rw [AdjoinRoot.powerBasis_dim, hd]
+    infer_instance
+  rw [Algebra.trace_eq_matrix_trace (AdjoinRoot.powerBasis hp).basis]
+  unfold Matrix.trace
+  exact Finset.sum_eq_zero fun i _ => isEmptyElim i
+
+/-- Multiplication traces in the polynomial quotient commute with extension
+of the coefficient field. The constant case has an empty power basis. -/
+theorem map_trace_adjoinRoot_mk {L : Type*} [Field L] (f : K →+* L)
+    (p q : K[X]) (hp : p ≠ 0) :
+    f (Algebra.trace K (AdjoinRoot p) (AdjoinRoot.mk p q)) =
+      Algebra.trace L (AdjoinRoot (p.map f)) (AdjoinRoot.mk (p.map f) (q.map f)) := by
+  let P := p.map f
+  let Q := q.map f
+  have hP : P ≠ 0 := (Polynomial.map_ne_zero_iff f.injective).mpr hp
+  have hd : P.natDegree = p.natDegree := Polynomial.natDegree_map_eq_of_injective f.injective p
+  by_cases h : 0 < p.natDegree
+  · let i : Fin p.natDegree := ⟨0, h⟩
+    let j : Fin P.natDegree := ⟨0, hd.symm ▸ h⟩
+    let k := q.natDegree
+    let moment (d : ℕ) := ∑ e ∈ Finset.range (k + 1),
+      Q.coeff e * P.coeff d ^ (hermiteScalingExponent d k - e) *
+        Matrix.trace (scaledCompanionMatrix P d ^ e)
+    have hmap := congrFun (congrFun (map_scaledHermiteMatrix f p q p.natDegree k) i) i
+    change f (scaledHermiteMatrix p q p.natDegree k i i) = moment p.natDegree at hmap
+    have hentry : scaledHermiteMatrix P Q P.natDegree k j j = moment P.natDegree := rfl
+    have he := hmap.trans ((congrArg moment hd.symm).trans hentry.symm)
+    rw [scaledHermiteMatrix_eq_smul_trace p q hp le_rfl,
+      scaledHermiteMatrix_eq_smul_trace P Q hP Polynomial.natDegree_map_le,
+      Matrix.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul, map_mul, map_pow] at he
+    have hleading : f p.leadingCoeff = P.leadingCoeff :=
+      (Polynomial.leadingCoeff_map_of_injective f.injective p).symm
+    rw [hleading, congrArg (fun d => hermiteScalingExponent d k) hd.symm] at he
+    have hc := mul_left_cancel₀
+      (pow_ne_zero (hermiteScalingExponent P.natDegree k) (Polynomial.leadingCoeff_ne_zero.mpr hP)) he
+    simpa [hermiteTraceMatrix, i, j] using hc
+  · rw [trace_adjoinRoot_mk_eq_zero_of_natDegree_eq_zero hp (Nat.eq_zero_of_not_pos h), map_zero,
+      trace_adjoinRoot_mk_eq_zero_of_natDegree_eq_zero hP (hd.trans (Nat.eq_zero_of_not_pos h))]
+
 end TraceMatrix
 
 end LeanOMIN
