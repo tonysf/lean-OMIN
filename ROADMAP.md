@@ -173,10 +173,12 @@ package.
 
 ### Coste 3.1: Definable Choice
 
-Apply split cell decomposition to a definable subset of `Rn m × Rn n`, use the
-stored selector on each split cell, and glue the finitely many selectors over
-their disjoint domains. First prove the one-coordinate case and iterate it for
-general `n`.
+Apply split cell decomposition to a definable subset of `Rn m × Rn n` and keep
+the cells contained in the target set. Disjoint cell carriers can have
+overlapping projected domains. Use the list order to assign each base
+point to the first cell whose domain contains it. Restrict each stored selector
+to its assigned definable piece and glue the selectors over those disjoint
+pieces. First prove the one-coordinate case and iterate it for general `n`.
 
 This retires `definableChoice_axiom`.
 

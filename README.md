@@ -1,6 +1,7 @@
 # LeanOMIN
 
-Lean 4 formalization of Michel Coste's lecture notes on o-minimal geometry.
+Lean 4 formalization of Michel Coste's lecture notes on o-minimal geometry,
+with a longer-term goal of supporting work on first-order optimization.
 
 ## Scope
 
@@ -61,12 +62,22 @@ The detailed backward proof roadmap lives in [`ROADMAP.md`](ROADMAP.md).
   Chapter 2 induction package.
 - `LeanOMIN/Ominimal.lean`: public re-export surface and stable theorem names.
 - `LeanOMIN/Examples.lean`: interface sanity checks.
-- `OMIN.pdf`: local reference copy of Coste's lecture notes.
+- `OMIN.pdf`: reference copy of Coste's lecture notes.
 
-## Building
+## Building from a fresh checkout
+
+Install Git and [Elan](https://github.com/leanprover/elan#installation), the
+Lean toolchain manager. Use the commands below with Elan's `lake` on your `PATH`.
 
 ```bash
+git clone https://github.com/tonysf/lean-OMIN.git
+cd lean-OMIN
+lake exe cache get
 lake build
 ```
 
-The required Lean toolchain is pinned in `lean-toolchain`.
+Elan selects Lean `v4.30.0-rc1` from `lean-toolchain`. Lake uses the checked-in
+`lake-manifest.json` to fetch the pinned Mathlib revision and its dependencies.
+The cache step downloads prebuilt Mathlib artifacts for a faster build. If the
+cache is unavailable, `lake build` can compile the dependencies from source.
+Use `lake update` when you intend to change the dependency pins.
