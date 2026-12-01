@@ -56,7 +56,12 @@ projection to semialgebraicity of the fibers of signed root queries. Its
 proof rewrites Boolean formulas in terms of finitely many sign patterns,
 samples those patterns with roots of coefficient-polynomial families, and
 recovers simultaneous sign conditions from finitely many signed queries.
-The proof that the signed root-query fibers are semialgebraic remains open.
+`SemialgebraicHermiteProjection.lean` supplies the coefficient argument for
+the signed root-query fibers. On each degree stratum the Hermite matrix
+scales by a positive power of the leading coefficient to a matrix with
+polynomial entries. The characteristic coefficient signs then determine
+the signature. The remaining step identifies the signature of the weighted
+trace form with the signed count of the distinct real roots.
 `PolynomialSignDecomposition.lean` gives a shared-prefix decomposition on
 which prescribed polynomial signs are constant in any real o-minimal expansion.
 
@@ -499,8 +504,8 @@ At every retirement:
 
 ## Next Parallel Proof Tasks
 
-1. Prove semialgebraicity of signed root-query fibers to complete general
-   projection and construct the semialgebraic o-minimal structure over `ℝ`.
+1. Prove the Hermite signature formula for signed root queries to complete
+   general projection and construct the semialgebraic o-minimal structure over `ℝ`.
 2. Expose the bounded-degree algebraic embedding result over that structure.
 3. Identify the ordered-field interfaces for the arguments in
    Coste that apply to arbitrary real closed fields.

@@ -23,8 +23,8 @@ Lean-friendly statement.
   and open intervals. Finite systems of affine equalities and strict
   inequalities with polynomial coefficients admit semialgebraic projection
   in one coordinate. A single quadratic equation admits the same projection
-  over any real closed field. General projection over `ℝ` is reduced to
-  semialgebraicity of the fibers of signed root queries.
+  over any real closed field. For general projection over `ℝ`, the
+  remaining step is the Hermite signature formula for signed root queries.
 - The one-variable package is proved:
   - Coste 2.2, including finite-fiber selection, the `Φ`/`Ψ` boundary and
     reflection argument, strict monotonicity on a subinterval, and continuity
