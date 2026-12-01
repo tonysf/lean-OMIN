@@ -4,18 +4,6 @@ open Set
 
 namespace LeanOMIN
 
-/-- The encoded graph cell associated to a map `f : A → ℝ^n`. -/
-def graphCell {m n : ℕ} (A : Set (Rn m)) (f : Rn m → Rn n) : Set (Rn (m + n)) :=
-  encodeSet (Rn m × Rn n) (rawGraph A f)
-
-/-- An encoded bounded band over a base set. -/
-def boundedBand {m : ℕ} (A : Set (Rn m)) (f g : Rn m → ℝ) : Set (Rn (m + 1)) :=
-  encodeSet (Rn m × ℝ) {p : Rn m × ℝ | p.1 ∈ A ∧ f p.1 < p.2 ∧ p.2 < g p.1}
-
-/-- An encoded half-infinite band over a base set. -/
-def halfInfiniteBand {m : ℕ} (A : Set (Rn m)) (f : Rn m → ℝ) : Set (Rn (m + 1)) :=
-  encodeSet (Rn m × ℝ) {p : Rn m × ℝ | p.1 ∈ A ∧ f p.1 < p.2}
-
 /-- The punctured open ball in `ℝ¹` centered at the origin. -/
 def puncturedBallAtOrigin1D (r : ℝ) : Set (Rn 1) :=
   {x : Rn 1 | x ≠ 0 ∧ dist x 0 < r}
@@ -81,9 +69,11 @@ theorem graphCell_choice_example {m n : ℕ} {A : Set (Rn m)} {f : Rn m → Rn n
     ∃ g : Rn m → Rn n,
       S.DefinableMap (prefixProjection m n (graphCell A f)) g ∧
       MapsTo (fun x => Fin.append x (g x)) (prefixProjection m n (graphCell A f)) (graphCell A f) := by
-  have hGraph : S.Definable (graphCell A f) := by
-    simpa [graphCell, DefinableMapOf, DefinableSetOf] using hf
-  exact S.definableChoice hGraph
+  refine ⟨f, ?_, ?_⟩
+  · simpa only [prefixProjection_graphCell] using hf
+  · rw [prefixProjection_graphCell]
+    intro x hx
+    exact fin_append_mem_graphCell.mpr ⟨hx, rfl⟩
 
 /-- Sanity check for definable choice on a bounded band, once the band is known definable. -/
 theorem boundedBand_choice_example {m : ℕ} {A : Set (Rn m)} {f g : Rn m → ℝ}

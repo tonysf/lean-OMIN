@@ -20,16 +20,8 @@ The implementation details and principal theorem names are indexed in
 - [x] The former one-variable eventual-continuity structure field is removed.
 - [x] No replacement theorem-shaped assumption is introduced.
 
-The five theorem-shaped `OMinStructure` fields still in scope are:
-
-- `uniformFiniteness_axiom`
-- `cellDecomposition_axiom`
-- `piecewiseContinuity_axiom`
-- `definableChoice_axiom`
-- `curveSelection_axiom`
-
-They belong to the Chapter 2 induction and Chapter 3 stages, not to this
-completed checklist.
+See [the roadmap](ROADMAP.md) for the current theorem-shaped fields and the
+status of the Chapter 2 induction and Chapter 3.
 
 ## Completed Proof Order
 
@@ -155,7 +147,7 @@ No endpoint of an open image interval is incorrectly assigned a preimage.
 - [x] No warning beyond the six pre-existing `unnecessarySimpa` warnings is
   introduced.
 - [x] The two retired field names have no remaining references.
-- [x] Exactly five theorem-shaped structure fields remain.
+- [x] Five theorem-shaped structure fields remained at this checkpoint.
 
 ## Immediate Follow-On
 

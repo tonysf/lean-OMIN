@@ -188,14 +188,8 @@ names:
 - `OMinStructure.monotonicity`;
 - `OMinStructure.oneVarEventuallyContinuous`.
 
-The corresponding fields have been removed from `OMinStructure`. The five
-remaining theorem-shaped fields are:
-
-- `uniformFiniteness_axiom`;
-- `cellDecomposition_axiom`;
-- `piecewiseContinuity_axiom`;
-- `definableChoice_axiom`;
-- `curveSelection_axiom`.
+The corresponding fields have been removed from `OMinStructure`.
+See [the roadmap](ROADMAP.md) for the current theorem-shaped fields.
 
 ## Next Consumer
 

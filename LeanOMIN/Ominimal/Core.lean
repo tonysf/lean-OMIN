@@ -3,6 +3,7 @@ import Mathlib.Data.Finite.Card
 import Mathlib.Topology.Basic
 import Mathlib.Topology.Homeomorph.Defs
 import Mathlib.Topology.MetricSpace.Pseudo.Pi
+import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Order.Real
 import Mathlib.Topology.UniformSpace.Real
 import Mathlib.Topology.Piecewise
@@ -29,6 +30,22 @@ structure CellOf (Def : ∀ {n : ℕ}, Set (Rn n) → Prop) (n : ℕ) where
   definable : Def carrier
   shape : CellShape
   homeomorph : carrier ≃ₜ Rn shape.dim
+
+/-- Every cell is connected, as a continuous image of its Euclidean model space. -/
+theorem CellOf.isConnected {Def : ∀ {n : ℕ}, Set (Rn n) → Prop} {n : ℕ}
+    (c : CellOf Def n) : IsConnected c.carrier := by
+  let chart : Rn c.shape.dim → Rn n := fun x => c.homeomorph.symm x
+  have hrange : Set.range chart = c.carrier := by
+    ext y
+    constructor
+    · rintro ⟨x, rfl⟩
+      exact (c.homeomorph.symm x).property
+    · intro hy
+      refine ⟨c.homeomorph ⟨y, hy⟩, ?_⟩
+      simp [chart]
+  rw [← hrange]
+  letI : ConnectedSpace ℝ := { toPreconnectedSpace := inferInstance, toNonempty := ⟨0⟩ }
+  exact isConnected_range (continuous_subtype_val.comp c.homeomorph.symm.continuous)
 
 /-- A cylindrical decomposition, recorded as a finite list of pairwise disjoint cells. -/
 structure CdcdOf (Def : ∀ {n : ℕ}, Set (Rn n) → Prop) (n : ℕ) where
@@ -89,8 +106,7 @@ noncomputable def piecewiseOn (A : Set α) (f g : α → β) : α → β := by
   simp [piecewiseOn, hx]
 
 /-- Abstract o-minimal data over the real field, specialized to the `ℝ^n` encoding used in this
-project. The structure records the closure properties and milestone theorems exposed by the
-current library surface. -/
+project. The structure records the basic definability and closure properties. -/
 structure OMinStructure where
   Definable : ∀ {n : ℕ}, Set (Rn n) → Prop
   definable_univ : ∀ {n : ℕ}, Definable (Set.univ : Set (Rn n))
@@ -157,36 +173,10 @@ structure OMinStructure where
   definable_realAffine :
     ∀ a c : ℝ,
       DefinableMapOf Definable (Set.univ : Set ℝ) (fun t => a * t + c)
-  uniformFiniteness_axiom :
-    ∀ {m : ℕ} {A : Set (Rn (m + 1))},
-      Definable A →
-      (∀ x : Rn m, Finite {y : ℝ // Fin.append x (scalarToRn1 y) ∈ A}) →
-      ∃ k : ℕ, ∀ x : Rn m, Nat.card {y : ℝ // Fin.append x (scalarToRn1 y) ∈ A} ≤ k
-  cellDecomposition_axiom :
-    ∀ {m n : ℕ} (sets : List (Set (Rn (m + n)))),
-      (∀ A ∈ sets, Definable A) →
-      ∃ D : SplitCdcdOf Definable m n, D.AdaptedTo sets
-  piecewiseContinuity_axiom :
-    ∀ {n : ℕ} {A : Set (Rn n)} {f : Rn n → ℝ},
-      Definable A →
-      DefinableScalarMapOf Definable A f →
-      ∃ D : CdcdOf Definable n,
-        D.AdaptedTo [A] ∧ ∀ c ∈ D.cells, c.carrier ⊆ A → ContinuousOn f c.carrier
-  definableChoice_axiom :
-    ∀ {m n : ℕ} {A : Set (Rn (m + n))},
-      Definable A →
-      ∃ f : Rn m → Rn n,
-        DefinableMapOf Definable (prefixProjection m n A) f ∧
-        MapsTo (fun x => Fin.append x (f x)) (prefixProjection m n A) A
-  curveSelection_axiom :
-    ∀ {n : ℕ} {A : Set (Rn n)} {b : Rn n},
-      Definable A →
-      b ∈ closure A →
-      ∃ γ : ℝ → Rn n,
-        DefinableMapOf Definable (Set.Ico (0 : ℝ) 1) γ ∧
-        ContinuousOn γ (Set.Ico (0 : ℝ) 1) ∧
-        γ 0 = b ∧
-        MapsTo γ (Set.Ioo (0 : ℝ) 1) A
+  definable_add :
+    DefinableMapOf Definable (Set.univ : Set (ℝ × ℝ)) (fun p => p.1 + p.2)
+  definable_mul :
+    DefinableMapOf Definable (Set.univ : Set (ℝ × ℝ)) (fun p => p.1 * p.2)
 
 namespace OMinStructure
 
