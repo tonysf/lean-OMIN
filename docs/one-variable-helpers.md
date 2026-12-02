@@ -189,16 +189,15 @@ names:
 - `OMinStructure.oneVarEventuallyContinuous`.
 
 The corresponding fields have been removed from `OMinStructure`.
-See [the roadmap](ROADMAP.md) for the current theorem-shaped fields.
+See [the roadmap](../ROADMAP.md) for the public structure interface and the
+results in later chapters.
 
-## Next Consumer
+## Use in cell decomposition
 
-The next work is the Chapter 2 simultaneous induction. It should reuse:
+The [simultaneous Chapter 2 induction](../ROADMAP.md#simultaneous-induction)
+uses the one-variable results in several places.
 
-- the proved scalar monotonicity theorem in the open-box step of Piecewise
-  Continuity;
-- finite-frontier and interval helpers where one-dimensional fibers appear;
-- subdivision endpoint and connected-gap APIs in the dimension-one base case.
-
-Begin with the cell preliminaries and the normalized-fiber/good-locus layer for
-Uniform Finiteness.
+- The open-box step of Piecewise Continuity uses scalar monotonicity.
+- The arguments for one-dimensional fibers use finite-frontier and interval
+  lemmas.
+- The dimension-one base case uses subdivision endpoints and connected gaps.

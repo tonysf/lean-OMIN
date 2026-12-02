@@ -1,36 +1,22 @@
 # Coste Formalization Roadmap
 
-Coste's Curve Selection Lemma (Theorem 3.2) and Definable Choice
-(Theorem 3.1) now follow from the proved split cell decomposition. This
-roadmap records the proof through those results and the remaining work.
+[LeanOMIN](README.md) includes checked results from all six chapters of
+[Coste’s notes](OMIN.pdf), through the smooth zero-set projection theorem in
+6.19. Chapter 1 includes Tarski–Seidenberg in every finite dimension over
+`ℝ` and the resulting semialgebraic o-minimal structure.
 
-## Status Summary
+Over arbitrary real closed ordered fields, the projection theorem reduces to
+semialgebraicity of signed root-query fibers. The
+[next proof tasks](#next-parallel-proof-tasks) describe the remaining steps
+in the Hermite argument.
 
-The one-variable milestone is complete. The library now proves:
+## Definability interface
 
-- Coste 2.2: a definable scalar function is constant or continuous and
-  strictly monotone on a nonempty subinterval;
-- Coste 2.1: a finite subdivision whose gaps are continuous and constant,
-  strictly increasing, or strictly decreasing;
-- the existing finite-bad-set `monotonicity` API;
-- one-sided endpoint limits in `EReal`;
-- scalar and `Rn n` eventual continuity near a right endpoint.
-
-The proof includes the finite-fiber selector, injective-subinterval extraction,
-the four local `Φ` patterns, the `Ψ` boundary-and-reflection contradiction,
-finite local-behavior frontiers, continuity refinement, and the empty-coordinate
-case `Rn 0`.
-
-The former monotonicity and one-variable eventual-continuity structure fields
-have been retired. The public theorem names and signatures remain unchanged.
-
-## Current Boundary
-
-`LeanOMIN/Ominimal/Core.lean` contains primitive definability operations,
+[`LeanOMIN/Ominimal/Core.lean`](LeanOMIN/Ominimal/Core.lean) contains primitive definability operations,
 including definability of real addition and multiplication as in Coste's
-Definition 1.4. The stable exports `uniformFiniteness`, `cellDecomposition`,
-and `piecewiseContinuity` now have proved bodies. The old three theorem-shaped
-fields have been removed.
+Definition 1.4. The [public theorems](LeanOMIN/Ominimal.lean) include
+`monotonicity`, `oneVarEventuallyContinuous`, `uniformFiniteness`,
+`cellDecomposition`, and `piecewiseContinuity`.
 
 The decomposition theorems expose adapted partitions into recursive
 cylindrical cells and selectors for a prescribed coordinate split.
@@ -88,7 +74,15 @@ local infima, the definable negative-infinity locus, and convergence to
 the extended-real limit inferior as the radius decreases to zero.
 `NaturalMultipleRelation.lean` proves the nondefinability example after 1.13.
 
-## Completed: One-Variable Package
+## Chapter 2
+
+### One-variable monotonicity and continuity
+
+Coste 2.2 gives a nonempty subinterval on which a definable scalar function
+is constant or continuous and strictly monotone. Coste 2.1 gives a finite
+subdivision into such intervals. The library derives the finite-exception-set
+monotonicity theorem, one-sided endpoint limits in `EReal`, and eventual
+continuity near a right endpoint for scalar and `Rn n` functions.
 
 The implementation is split across `LeanOMIN/Chapter2/`:
 
@@ -113,14 +107,15 @@ Two details are important for later reuse:
 - vector eventual continuity takes a finite minimum of positive coordinate
   radii, with a separate radius `1` proof for `Rn 0`.
 
-See [`ONE_VARIABLE_CHECKLIST.md`](ONE_VARIABLE_CHECKLIST.md) for the completed
-acceptance record and [`ONE_VARIABLE_HELPERS.md`](ONE_VARIABLE_HELPERS.md) for
-the implementation map.
+See the [one-variable checklist](docs/one-variable-checklist.md) for the
+completed proof steps and the [helper index](docs/one-variable-helpers.md)
+for the implementation map.
 
-## Next Frontier: Chapter 2 Simultaneous Induction
+### Simultaneous induction
 
-Coste proves the following three results together. For dimension `n`, keep the
-order:
+[`Chapter2Induction.lean`](LeanOMIN/Chapter2/Chapter2Induction.lean#L51)
+proves three results together in every dimension. For a fixed dimension the
+proof proceeds in this order.
 
 1. `UF_n`: Uniform Finiteness;
 2. `CDCD_n`: Cell Decomposition;
@@ -131,7 +126,7 @@ The induction step may use all three results in smaller dimensions.
 frontiers. `LinePiecewiseContinuity.lean` uses that decomposition and the
 open-subset consequence of Coste 2.2 to prove piecewise continuity there.
 
-### Cell preliminaries
+#### Cell preliminaries
 
 The graph and four band constructors have definable carriers, explicit
 projections, topological charts, and split selectors. Graph carriers are nowhere
@@ -149,10 +144,10 @@ continuity on pieces.
 These facts support lower-dimensional transport and constancy arguments in all
 three induction components.
 
-### Coste 2.9: Uniform Finiteness
+#### Coste 2.9: Uniform Finiteness
 
-For definable `A ⊆ Rn (n - 1) × ℝ` with finite fibers, prove a uniform bound on
-their cardinalities.
+For definable `A ⊆ Rn (n - 1) × ℝ` with finite fibers, the theorem gives a
+uniform bound on their cardinalities.
 
 The dimension-one base case, ordered fiber functions, and normalization
 to `(-1,1)` are proved. Loci of any prescribed finite fiber size are
@@ -173,10 +168,10 @@ on smaller cells. The resulting bound is the maximum of the cell bounds.
 Instantiating the step with the line results proves Uniform Finiteness in
 ambient dimension two. The simultaneous induction proves the general result.
 
-### Coste 2.10: Cell Decomposition
+#### Coste 2.10: Cell Decomposition
 
-For finitely many definable subsets of `Rn n`, construct a `SplitCdcdOf` adapted
-to them.
+For finitely many definable subsets of `Rn n`, the theorem constructs a
+`SplitCdcdOf` adapted to them.
 
 `PlaneDecomposition.lean` proves the step for arbitrary base dimension. It
 applies Uniform Finiteness to the union of the fiber frontiers, enumerates
@@ -186,10 +181,10 @@ Continuity give one refinement on which each boundary section is continuous.
 The resulting graph and band cells carry last-coordinate selectors. The line
 results and the proved bound give an unconditional plane decomposition.
 
-### Coste 2.12: Piecewise Continuity
+#### Coste 2.12: Piecewise Continuity
 
-For definable `f : A → ℝ`, construct a cdcd adapted to `A` on whose cells
-`f` is continuous.
+For definable `f : A → ℝ`, the theorem gives a cylindrical cell decomposition
+adapted to `A` on whose cells `f` is continuous.
 
 `PiecewiseContinuityStep.lean` proves the induction step from open-subset
 continuity, ambient recursive decomposition, and piecewise continuity in
@@ -514,15 +509,11 @@ closed definable sets to closed graphs, and `SmoothProjection.lean`
 realizes each definable set as a coordinate projection of a globally
 defined finite-order smooth zero set with one extra variable.
 
-## Verification Invariants
+## Verification
 
-At every retirement:
-
-- `lake build` terminates successfully;
-- `LeanOMIN/` remains free of `sorry` and `admit`;
-- public theorem names and signatures remain unchanged;
-- the removed field name has no remaining references;
-- no theorem-shaped replacement assumption is introduced.
+`lake build` checks the library with the pinned toolchain and Mathlib version.
+For a specific result, use `#print axioms` as in the
+[projection example](README.md#use-the-projection-theorem).
 
 ## Next Parallel Proof Tasks
 

@@ -1,148 +1,67 @@
 # LeanOMIN
 
-Lean 4 formalization of Michel Coste's lecture notes on o-minimal geometry,
-with a longer-term goal of supporting work on first-order optimization.
+Lean 4 formalization of [Michel Coste’s *An Introduction to O-Minimal Geometry*](OMIN.pdf),
+with checked results from all six chapters over the real field.
 
-## Scope
+**Tarski–Seidenberg over ℝ is proved in arbitrary finite dimensions.** If
+$A \subseteq \mathbb{R}^{m+n}$ is semialgebraic, its projection onto the first
+$m$ coordinates is semialgebraic. In Lean this is
+[`LeanOMIN.IsSemialgebraic.prefixProjection`](LeanOMIN/Chapter1/HermiteSignature.lean#L128).
+The proof is sorry-free. It uses the
+[Hermite signature formula](LeanOMIN/Chapter1/HermiteSignature.lean#L118)
+and yields a [concrete semialgebraic o-minimal structure](LeanOMIN/Chapter1/SemialgebraicStructure.lean#L207).
 
-This repository develops reusable infrastructure for definable sets, definable
-maps, and o-minimal geometry over the reals. Coste's Curve Selection Lemma
-(Theorem 3.2) is proved from split cell decomposition. The development follows
-Coste's simultaneous induction for Uniform Finiteness, Cell Decomposition,
-and Piecewise Continuity.
+[![Lean CI](https://github.com/tonysf/lean-OMIN/actions/workflows/lean_action_ci.yml/badge.svg?branch=main)](https://github.com/tonysf/lean-OMIN/actions/workflows/lean_action_ci.yml)
 
-The development is library-first. Where Coste's exposition does not align
-directly with Mathlib APIs, the formalization uses a mathematically equivalent
-Lean-friendly statement.
+## Use the projection theorem
 
-## Current Status
+```lean
+import LeanOMIN.Chapter1.HermiteSignature
 
-- `lake build` passes, and `LeanOMIN/` is `sorry`-free.
-- Every semialgebraic set is definable in an o-minimal expansion of the reals.
-  The one-dimensional semialgebraic sets are exactly finite unions of points
-  and open intervals. Finite systems of affine equalities and strict
-  inequalities with polynomial coefficients admit semialgebraic projection
-  in one coordinate. A single quadratic equation admits the same projection
-  over any real closed field. The Tarski–Seidenberg theorem over `ℝ` gives
-  semialgebraic projection along every finite coordinate block and yields
-  the concrete semialgebraic o-minimal structure. Coste's bounded-degree
-  finiteness theorem for algebraic set embeddings is specialized to it.
-- The one-variable package is proved:
-  - Coste 2.2, including finite-fiber selection, the `Φ`/`Ψ` boundary and
-    reflection argument, strict monotonicity on a subinterval, and continuity
-    after restricting to interior image values;
-  - Coste 2.1 in finite-subdivision form, with continuous constant,
-    strictly-increasing, or strictly-decreasing behavior on every gap;
-  - one-sided endpoint limits in `EReal`;
-  - scalar and finite-dimensional vector eventual continuity, including
-    `Rn 0`.
-- The exported theorem signatures `OMinStructure.monotonicity` and
-  `OMinStructure.oneVarEventuallyContinuous` are unchanged and now have proved
-  bodies. Their former structure fields have been removed.
-- The Chapter 2 preliminaries include definable homeomorphisms from recursive
-  cells to `Rn d`, density of full-dimensional cells, and finite fiber
-  frontiers.
-- `Chapter2Induction.lean` proves Uniform Finiteness, decomposition into
-  recursive cylindrical cells, and Piecewise Continuity in all dimensions.
-  The strengthened witnesses include a common decomposition at each prefix
-  dimension. Split decompositions supply selectors for any final coordinate block.
-- The exported Definable Choice and Curve Selection theorems use this
-  decomposition and the one-variable continuity theorem.
-- `OMinStructure` requires definability of real addition and multiplication.
-  The former Uniform Finiteness, Cell Decomposition, and Piecewise
-  Continuity fields are now proved theorems with their original signatures.
+open LeanOMIN
 
-- Definable sets have finitely many definable connected components. Points
-  of the same component can be joined by a definable path within it. One
-  bound works for the number of components in every fiber of a definable family
-  and for all affine sections of a fixed definable set (Coste 3.13).
-- Dimension is defined by definable injections, with `⊥` for the empty set.
-  It agrees with cell dimension and satisfies the image, union, product,
-  and fiber dimension formulas. The closure preserves dimension, and the
-  closure remainder of a nonempty definable set has strictly smaller dimension.
-- Scalar functions and finite-dimensional curves on open definable subsets
-  of the line are `C^k` away from a finite set for each finite `k`.
-  Scalar derivatives and curve velocities are definable on their
-  differentiability loci. Curve Selection admits a `C^k` curve at positive times.
-- Coste's good-coordinate construction makes a family of projections
-  finite-to-one by a single definable polynomial shear. Finite-fiber
-  graph extension and compatible finite rational triangulation of closed
-  bounded definable sets are proved in every dimension. Continuous
-  definable functions on compact definable sets have triangulations
-  that make the functions affine on simplices. The triangulation results
-  also give local Euclidean conic structure and triviality over small
-  positive sublevels.
-- The space of definable types is compact Hausdorff with a clopen basis.
-  At each type, definable germs form a real closed ordered field. Generic
-  fibers preserve Boolean operations, products, projections, and
-  polynomial equations. Formula transfer relates them to the real fibers,
-  and definable maps, continuity, and homeomorphisms descend on large
-  parameter sets. Simplicial complexes extend to the germ field with the
-  same face incidence.
-- Hardt's theorem gives a finite definable partition of an arbitrary base
-  with compatible product homeomorphisms on every piece. The proof uses
-  triangulation of closed bounded generic fibers. The finiteness of compatible
-  fiber types and of bounded-degree algebraic embedding types follows.
-- Scalar families continuous on each fiber admit compatible domain and range
-  trivializations over a finite definable partition. This gives finite
-  topological function types and the sparse polynomial result in an o-minimal
-  expansion defining the real exponential. A discontinuous family shows
-  why Coste 5.24 and 5.27 need continuity.
-- Definable sets admit adapted `C^k` cylindrical decompositions for every
-  finite `k`. Definable scalar functions are intrinsically `C^k` on the
-  cells of such a decomposition. On an open definable domain, scalar and
-  vector-valued maps are `C^k` away from a lower-dimensional definable set.
-- Smooth cells have definable tangent and normal bundles and a definable
-  intrinsic gradient and a rank-sensitive bound on the dimension of images.
-  A definable set has Lebesgue measure zero exactly when its dimension is
-  below the ambient dimension.
-- A definable smooth manifold of order at least two has a definable
-  tubular neighborhood with a smooth radius. The normal addition map has a
-  definable inverse of one less order. On a tube the Euclidean nearest
-  point is unique, and the Hessian of squared distance on the manifold is
-  twice the normal projection. A definable `C^1` graph shows the
-  obstruction to this construction at order one.
-- Definable smooth manifolds have finite free-coordinate atlases.
-  Finite definable open covers admit definable finite-order smooth
-  partitions of unity.
-- Definable sets are coordinate projections of zero sets of globally
-  definable finite-order smooth functions. Closed definable sets have
-  continuous definable equations that are smooth off their zero sets.
-## Roadmap
+example {m n : ℕ} {A : Set (Rn (m + n))} (hA : IsSemialgebraic A) :
+    IsSemialgebraic (prefixProjection m n A) :=
+  hA.prefixProjection
 
-The detailed backward proof roadmap lives in [`ROADMAP.md`](ROADMAP.md).
+#print axioms LeanOMIN.IsSemialgebraic.prefixProjection
+-- [propext, Classical.choice, Quot.sound]
+```
 
-1. Formalize a concrete semialgebraic o-minimal structure over `ℝ` for
-   examples and bounded-degree algebraic embedding types.
-2. Extend the geometry where the notes use an arbitrary real closed field.
+`Rn n` denotes `Fin n → ℝ`. Use `import LeanOMIN` for the whole library.
+The geometric results apply to any o-minimal expansion of the ordered real
+field, represented in Lean by [`OMinStructure`](LeanOMIN/Ominimal/Core.lean#L110).
 
-## Repository Layout
+## Verified results by chapter
 
-- `LeanOMIN.lean`: top-level import.
-- `LeanOMIN/Basic.lean`: coordinates, encodings, products, graphs, and
-  projection helpers.
-- `LeanOMIN/Ominimal/Core.lean`: primitive definability and the real-field
-  operations.
-- `LeanOMIN/Chapter1/`: semialgebraic sets, line decomposition, and
-  real closedness from one-dimensional o-minimality.
-- `LeanOMIN/Chapter2/`: proved one-variable, cell, and ordered fiber
-  infrastructure for the Chapter 2 induction.
-- `LeanOMIN/Chapter3/`: Definable Choice, Curve Selection, connected components,
-  and dimension.
-- `LeanOMIN/Chapter4/`: good coordinates, finite-fiber extension, and
-  triangulation.
-- `LeanOMIN/Chapter5/`: types, ordered fields of definable germs, and
-  generic-fiber transfer.
-- `LeanOMIN/Chapter6/`: definable derivatives, smooth curve selection,
-  smooth decomposition, tangent and normal bundles, and tubular neighborhoods.
-- `LeanOMIN/Ominimal.lean`: public re-export surface and stable theorem names.
-- `LeanOMIN/Examples.lean`: interface sanity checks.
-- `OMIN.pdf`: reference copy of Coste's lecture notes.
+| Coste chapter | Results and Lean entry points |
+| --- | --- |
+| **1. O-minimal structures** | [Tarski–Seidenberg](LeanOMIN/Chapter1/HermiteSignature.lean#L128), [one-dimensional semialgebraic sets](LeanOMIN/Chapter1/SemialgebraicLine.lean), and [`OMinStructure.semialgebraic`](LeanOMIN/Chapter1/SemialgebraicStructure.lean#L207). |
+| **2. Cell decomposition** | [Monotonicity](LeanOMIN/Ominimal.lean#L162) and the [simultaneous proof of uniform finiteness, cylindrical cell decomposition, and piecewise continuity](LeanOMIN/Chapter2/Chapter2Induction.lean#L51) in all dimensions. |
+| **3. Components and dimension** | [Definable choice and curve selection](LeanOMIN/Ominimal.lean#L207), [finitely many connected components](LeanOMIN/Chapter3/ConnectedComponents.lean#L117) with a [uniform bound in definable families](LeanOMIN/Chapter3/CellFibers.lean#L201), [fiber dimension](LeanOMIN/Chapter3/FiberDimension.lean), and [dimension of closures and their remainders](LeanOMIN/Chapter3/ClosureDimension.lean#L45). |
+| **4. Triangulation** | Compatible triangulation of [closed bounded definable sets](LeanOMIN/Chapter4/DefinableTriangulation.lean#L52) and [continuous definable functions on them](LeanOMIN/Chapter4/FunctionTriangulation.lean#L116), and [local conic structure](LeanOMIN/Chapter4/LocalConicEuclidean.lean#L58). |
+| **5. Generic fibers** | [Formula transfer](LeanOMIN/Chapter5/FiberTransfer.lean), [Hardt triviality for sets](LeanOMIN/Chapter5/Hardt.lean#L34), [triviality for fiberwise continuous scalar families](LeanOMIN/Chapter5/FunctionHardt.lean#L35), and [finiteness of semialgebraic embedding types of real algebraic sets](LeanOMIN/Chapter5/SemialgebraicEmbeddingTypes.lean#L32) at fixed ambient dimension and degree bound. |
+| **6. Smoothness** | [Smooth cell decomposition and piecewise regularity](LeanOMIN/Chapter6/SmoothDecomposition.lean#L142) at every finite order, [definable gradients](LeanOMIN/Chapter6/DefinableFDeriv.lean#L124), [tubular neighborhoods for $k\ge 2$](LeanOMIN/Chapter6/ManifoldTubularNeighborhood.lean#L68), and [Coste 6.19, projection of a definable $C^k$ zero set](LeanOMIN/Chapter6/SmoothProjection.lean#L76). |
 
-## Building from a fresh checkout
+The [proof roadmap](ROADMAP.md) gives the detailed coverage and qualifications.
+It records the counterexamples behind the continuity hypothesis for Coste’s
+function-family results and the regularity requirement for tubular neighborhoods.
 
-Install Git and [Elan](https://github.com/leanprover/elan#installation), the
-Lean toolchain manager. Use the commands below with Elan's `lake` on your `PATH`.
+## Open work and scope
+
+- **Projection over arbitrary real closed ordered fields.** The
+  [irreducible-degree bound and polynomial intermediate values](LeanOMIN/Chapter1/RealClosedIrreducibleDegree.lean)
+  are proved, as is [sign sampling](LeanOMIN/Chapter1/OrderedFieldPolynomialSampling.lean).
+  The remaining step is [semialgebraicity of signed root-query fibers](LeanOMIN/Chapter1/SemialgebraicProjectionReduction.lean#L44).
+- **Łojasiewicz inequalities**, including the Kurdyka–Łojasiewicz inequality,
+  are outside the current coverage.
+- The chapter map covers the main results of the notes. An item-by-item audit
+  of the examples and exercises remains open.
+
+## Build
+
+Install Git and [Elan](https://github.com/leanprover/elan#installation), then run
+these commands with Elan’s `lake` on your `PATH`.
 
 ```bash
 git clone https://github.com/tonysf/lean-OMIN.git
@@ -151,8 +70,8 @@ lake exe cache get
 lake build
 ```
 
-Elan selects Lean `v4.30.0-rc1` from `lean-toolchain`. Lake uses the checked-in
-`lake-manifest.json` to fetch the pinned Mathlib revision and its dependencies.
-The cache step downloads prebuilt Mathlib artifacts for a faster build. If the
-cache is unavailable, `lake build` can compile the dependencies from source.
-Use `lake update` when you intend to change the dependency pins.
+Elan selects the version in [`lean-toolchain`](lean-toolchain). Lake reads the
+Mathlib and dependency pins from [`lake-manifest.json`](lake-manifest.json).
+`lake exe cache get` downloads prebuilt Mathlib artifacts. `lake build` can
+compile dependencies from source when the cache is unavailable. Use
+`lake update` when you intend to change the dependency pins.

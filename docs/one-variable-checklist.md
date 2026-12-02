@@ -1,11 +1,11 @@
 # One-Variable Completion Checklist
 
-This document records the completed proof tranche behind Coste 2.2, Coste 2.1,
+This document records the completed proof of Coste 2.2, Coste 2.1,
 Exercise 2.3, and the exported theorem
 `OMinStructure.oneVarEventuallyContinuous`.
 
 The implementation details and principal theorem names are indexed in
-[`ONE_VARIABLE_HELPERS.md`](ONE_VARIABLE_HELPERS.md).
+[the one-variable helper index](one-variable-helpers.md).
 
 ## Outcome
 
@@ -20,8 +20,8 @@ The implementation details and principal theorem names are indexed in
 - [x] The former one-variable eventual-continuity structure field is removed.
 - [x] No replacement theorem-shaped assumption is introduced.
 
-See [the roadmap](ROADMAP.md) for the current theorem-shaped fields and the
-status of the Chapter 2 induction and Chapter 3.
+See [the roadmap](../ROADMAP.md) for the structure interface and results in
+later chapters.
 
 ## Completed Proof Order
 
@@ -149,9 +149,8 @@ No endpoint of an open image interval is incorrectly assigned a preimage.
 - [x] The two retired field names have no remaining references.
 - [x] Five theorem-shaped structure fields remained at this checkpoint.
 
-## Immediate Follow-On
+## Use in cell decomposition
 
-The next frontier is the simultaneous Chapter 2 induction, starting with cell
-preliminaries and Uniform Finiteness (Coste 2.9), followed by Cell
-Decomposition (2.10) and Piecewise Continuity (2.12). See
-[`ROADMAP.md`](ROADMAP.md).
+These results support the [simultaneous Chapter 2 induction](../ROADMAP.md#simultaneous-induction)
+for Uniform Finiteness (Coste 2.9), Cell Decomposition (2.10), and Piecewise
+Continuity (2.12).
