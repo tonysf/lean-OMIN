@@ -54,7 +54,8 @@ Lean-friendly statement.
 
 - Definable sets have finitely many definable connected components. Points
   of the same component can be joined by a definable path within it. One
-  bound works for the number of components in every fiber of a definable family.
+  bound works for the number of components in every fiber of a definable family
+  and for all affine sections of a fixed definable set (Coste 3.13).
 - Dimension is defined by definable injections, with `⊥` for the empty set.
   It agrees with cell dimension and satisfies the image, union, product,
   and fiber dimension formulas. The closure preserves dimension, and the

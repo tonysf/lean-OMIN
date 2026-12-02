@@ -66,6 +66,15 @@ This proves the Tarski–Seidenberg theorem over `ℝ` for projection along
 every final coordinate block. `SemialgebraicStructure.lean` uses this
 closure and polynomial coordinate substitution to construct
 `OMinStructure.semialgebraic`.
+`OrderedFieldPolynomialSampling.lean` proves the coefficient root bound
+over any ordered field and derives sign sampling from the polynomial
+intermediate value property. `RealClosedIrreducibleDegree.lean` proves the
+degree bound of two for irreducibles using the square-closed quadratic
+extension and the Sylow two-subgroup of a finite splitting field.
+`OrderedPolynomialIntermediateValue.lean` uses this bound to obtain
+polynomial intermediate values over every real closed ordered field.
+For projection over those fields, it remains to prove semialgebraicity
+of signed root-query fibers.
 `PolynomialSignDecomposition.lean` gives a shared-prefix decomposition on
 which prescribed polynomial signs are constant in any real o-minimal expansion.
 
@@ -230,6 +239,14 @@ component is definably path connected and relatively clopen. Topological
 preconnectedness agrees with definable preconnectedness. Nonempty coordinate fibers of
 cylindrical cells are cylindrical cells. Restricting an adapted decomposition
 to any fiber gives the same uniform upper bound on the number of components.
+
+### Coste 3.13: Affine Sections
+
+`AffineProjectionParameters.lean` identifies nonempty affine subspaces
+with symmetric idempotent matrices and a fixed vector. `AffineSections.lean`
+cuts out the parameter space by polynomial equations, defines the family
+of affine sections, and bounds the number of connected components uniformly
+over all affine subspaces.
 
 ### Coste 3.14–3.18: Dimension
 
@@ -509,7 +526,7 @@ At every retirement:
 
 ## Next Parallel Proof Tasks
 
-1. Extend the polynomial sign-sampling step in Tarski–Seidenberg to
-   arbitrary real closed fields.
-2. Formalize the uniform bound on connected components of affine sections
-   in Exercise 3.13 using the definable family bound.
+1. Prove that the characteristic polynomial of a symmetric matrix over a
+   real closed ordered field splits.
+2. Extend the trace and conjugate-pair parts of the Hermite signature
+   formula to arbitrary real closed fields.

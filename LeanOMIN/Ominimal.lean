@@ -10,6 +10,7 @@ import LeanOMIN.Chapter1.QuadraticProjection
 import LeanOMIN.Chapter1.QuadraticSignatureAdditivity
 import LeanOMIN.Chapter1.QuadraticSignatureCompatibility
 import LeanOMIN.Chapter1.RealClosedFromOminimal
+import LeanOMIN.Chapter1.RealClosedIrreducibleDegree
 import LeanOMIN.Chapter1.RealPolynomialInterpolation
 import LeanOMIN.Chapter1.SemialgebraicHermiteProjection
 import LeanOMIN.Chapter1.SemialgebraicLine
@@ -47,6 +48,7 @@ import LeanOMIN.Chapter2.SharedPrefix
 import LeanOMIN.Chapter2.UniformFiniteness
 import LeanOMIN.Chapter2.UniformFinitenessStep
 import LeanOMIN.Chapter2.VerticalContinuity
+import LeanOMIN.Chapter3.AffineSections
 import LeanOMIN.Chapter3.CellFibers
 import LeanOMIN.Chapter3.ClosureDimension
 import LeanOMIN.Chapter3.ComponentPaths
